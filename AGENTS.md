@@ -24,7 +24,7 @@ describe it follow the template's `AGENTS.md`; a change to that setup starts
 there, and is copied here.
 
 - **Language**: TypeScript 7.x
-- **Runtime**: Freelens >= 2.0.0 (extension API v2)
+- **Runtime**: Freelens >= 2.1.0 (extension API v2)
 - **Kubernetes APIs**: `karpenter.sh/v1` (NodePool, NodeClaim) and
   `karpenter.sh/v1alpha1` (NodeOverlay) of kubernetes-sigs/karpenter,
   `karpenter.k8s.aws/v1` (EC2NodeClass) of aws/karpenter-provider-aws,
@@ -1042,7 +1042,7 @@ extension. They attach to it with Playwright's `chromium.connectOverCDP` on the
 port that script opens (see "Checking the Extension in Freelens"), so they need
 no package of Freelens and no file of its checkout. `playwright` is a
 devDependency at the version of Freelens's catalog. The workflow builds the
-extension, checks out Freelens at each release tag of its matrix (`v2.0.0`, `v2.1.0`),
+extension, checks out Freelens at each release tag of its matrix (`v2.1.0`),
 starts `pnpm dev` there in the background under `xvfb-run`, with its output in a
 file and a fresh profile in `FREELENS_INTEGRATION_TESTING_DIR`, which it seeds
 with a kubeconfig sync of the kind cluster alone, and runs
