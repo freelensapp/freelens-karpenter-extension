@@ -61,7 +61,8 @@ const NODE_CLASS_STORE: Record<KnownProvider, () => { items: unknown[] } | undef
 
 /**
  * The providers whose node class the cluster serves, which is usually one: a cluster runs the Karpenter of one
- * cloud. An EKS cluster that is being migrated to Auto Mode has two. It reads the host's API registry, so an `observer` that calls it follows the CRDs as they come and go.
+ * cloud. An EKS cluster that is being migrated to Auto Mode has two. It reads the host's API registry, so an
+ * `observer` that calls it follows the CRDs as they come and go.
  */
 export function servedNodeClassProviders(): KnownProvider[] {
   return (Object.keys(NODE_CLASS_STORE) as KnownProvider[]).filter((provider) => !!NODE_CLASS_STORE[provider]());
