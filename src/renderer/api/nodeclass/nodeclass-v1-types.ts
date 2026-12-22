@@ -150,10 +150,7 @@ export interface Kernel {
 export type CPUManagerPolicy = "none" | "static";
 
 export type CPUManagerPolicyOption =
-  | "full-pcpus-only"
-  | "distribute-cpus-across-numa"
-  | "prefer-align-cpus-by-uncorecache"
-  | "strict-cpu-reservation";
+  "full-pcpus-only" | "distribute-cpus-across-numa" | "prefer-align-cpus-by-uncorecache" | "strict-cpu-reservation";
 
 export interface CPUManager {
   policy: CPUManagerPolicy;
