@@ -11,6 +11,7 @@ import { EC2NodeClass } from "./api/ec2nodeclass/ec2nodeclass-v1";
 import { GCECustomMachineType } from "./api/gcecustommachinetype/gcecustommachinetype-v1alpha1";
 import { GCENodeClass } from "./api/gcenodeclass/gcenodeclass-v1alpha1";
 import { NodeClaim } from "./api/nodeclaim/nodeclaim-v1";
+import { NodeClass as EKSNodeClass } from "./api/nodeclass/nodeclass-v1";
 import { NodeOverlay } from "./api/nodeoverlay/nodeoverlay-v1alpha1";
 import { NodePool } from "./api/nodepool/nodepool-v1";
 import { withDetailsErrorBoundary, withPageErrorBoundary } from "./components/error-boundary";
@@ -18,6 +19,7 @@ import { customResources } from "./custom-resources";
 import {
   getAKSNodeClassStore,
   getEC2NodeClassStore,
+  getEKSNodeClassStore,
   getGCECustomMachineTypeStore,
   getGCENodeClassStore,
   getNodeClaimStore,
@@ -37,6 +39,7 @@ import svgIconLogo from "./icons/karpenter.svg?raw";
 import { AKSNodeClassesPage } from "./pages/aksnodeclasses/aksnodeclasses-page";
 import { KarpenterDashboard } from "./pages/dashboard";
 import { EC2NodeClassesPage } from "./pages/ec2nodeclasses/ec2nodeclasses-page";
+import { EKSNodeClassesPage } from "./pages/eksnodeclasses/eksnodeclasses-page";
 import { GCECustomMachineTypesPage } from "./pages/gcecustommachinetypes/gcecustommachinetypes-page";
 import { GCENodeClassesPage } from "./pages/gcenodeclasses/gcenodeclasses-page";
 import { NodeClaimsPage } from "./pages/nodeclaims/nodeclaims-page";
@@ -86,6 +89,12 @@ export default class KarpenterExtensionRenderer extends Renderer.LensExtension {
       id: pageId.ec2NodeClasses,
       components: {
         Page: () => <EC2NodeClassesPage extension={this} />,
+      },
+    },
+    {
+      id: pageId.eksNodeClasses,
+      components: {
+        Page: () => <EKSNodeClassesPage extension={this} />,
       },
     },
     {
@@ -170,6 +179,14 @@ export default class KarpenterExtensionRenderer extends Renderer.LensExtension {
       title: EC2NodeClass.crd.title,
       target: { pageId: pageId.ec2NodeClasses },
       visible: computed(() => getEC2NodeClassStore() !== undefined),
+      components: {},
+    },
+    {
+      id: pageId.eksNodeClasses,
+      parentId: "karpenter",
+      title: EKSNodeClass.crd.title,
+      target: { pageId: pageId.eksNodeClasses },
+      visible: computed(() => getEKSNodeClassStore() !== undefined),
       components: {},
     },
     {
