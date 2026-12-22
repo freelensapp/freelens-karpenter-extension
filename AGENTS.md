@@ -24,7 +24,7 @@ describe it follow the template's `AGENTS.md`; a change to that setup starts
 there, and is copied here.
 
 - **Language**: TypeScript 7.x
-- **Runtime**: Freelens >= 2.1.0 (extension API v2)
+- **Runtime**: Freelens >= 2.2.0 (extension API v2)
 - **Kubernetes APIs**: `karpenter.sh/v1` (NodePool, NodeClaim) and
   `karpenter.sh/v1alpha1` (NodeOverlay) of kubernetes-sigs/karpenter,
   `karpenter.k8s.aws/v1` (EC2NodeClass) of aws/karpenter-provider-aws,

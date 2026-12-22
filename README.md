@@ -245,9 +245,9 @@ registered and initialized, and whether Karpenter is disrupting it or must not.
 
 ## Requirements
 
-- Freelens 2.1.0 or a later 2.x (extension API v2). Freelens 2.0 needs version
-  2.4.0 of the extension, and Freelens 1.x a 1.x version, which is no longer
-  maintained.
+- Freelens 2.2.0 or a later 2.x (extension API v2). Freelens 2.0 and 2.1 need
+  version 2.4.0 of the extension, the last one for them, and Freelens 1.x a 1.x
+  version, which is no longer maintained.
 - Karpenter v1 (`karpenter.sh/v1`), on AWS EKS, self-hosted or as
   [EKS Auto Mode](https://docs.aws.amazon.com/eks/latest/userguide/automode.html),
   Azure AKS (node
@@ -302,7 +302,7 @@ Alternatively, open the following URL in the browser to install directly:
 Each [release](https://github.com/freelensapp/freelens-karpenter-extension/releases)
 has the extension as `freelensapp-karpenter-extension-<version>.tgz`, with its
 checksum in `freelensapp-karpenter-extension-<version>.tgz.sha256`. Use a
-release whose major version matches your Freelens version.
+release that runs in your Freelens version, see [Requirements](#requirements).
 
 - Enter the URL of the `.tgz` asset and press Install. Freelens downloads the
   `.tgz.sha256` next to it and checks the tarball against it.
