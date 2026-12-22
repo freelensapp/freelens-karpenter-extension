@@ -9,7 +9,10 @@
 # preemption notice of Spot VMs and parallel image pulls of the kubelet. And
 # those that v0.8.0 adds: the device name of a data disk, a swap file with the
 # swap behaviour and the graceful shutdown of the kubelet, one thread per core,
-# the minimum CPU platform, gVNIC, resource manager tags and GPU sharing.
+# the minimum CPU platform, gVNIC, resource manager tags and GPU sharing. And
+# those that v0.9.0 adds: IP forwarding and the CPU manager policy of the
+# kubelet. A second GCENodeClass, which no NodePool uses, selects its image by
+# the family Ubuntu with an osVersion of v0.9.0.
 apiVersion: karpenter.k8s.gcp/v1alpha1
 kind: GCENodeClass
 metadata:
@@ -31,8 +34,11 @@ spec:
     - pods-b
   networkTags:
     - karpenter
+  networkConfig:
+    canIpForward: true
   kubeletConfiguration:
     maxPods: 64
+    cpuManagerPolicy: static
     serializeImagePulls: false
     maxParallelImagePulls: 5
     memorySwap:
@@ -59,6 +65,20 @@ spec:
     maxSharedClientsPerGPU: 4
   localSsdMode: Ephemeral
   preemptionNoticeDuration: 120s
+---
+apiVersion: karpenter.k8s.gcp/v1alpha1
+kind: GCENodeClass
+metadata:
+  name: ubuntu
+spec:
+  imageSelectorTerms:
+    - family: Ubuntu
+      osVersion: "24.04"
+      version: latest
+  disks:
+    - category: pd-balanced
+      sizeGiB: 60
+      boot: true
 ---
 # A custom shape, with the hourly prices in USD that GCP does not publish for
 # it; the provider resolves its CPUs, memory and zones into its status.
@@ -298,4 +318,4 @@ spec:
     spec:
       containers:
         - name: karpenter
-          image: public.ecr.aws/cloudpilotai/gcp/karpenter:v0.8.0
+          image: ghcr.io/karpenter-gcp/karpenter-provider-gcp:v0.9.0

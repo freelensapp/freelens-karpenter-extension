@@ -29,6 +29,7 @@ describe("parseVersionFromImage", () => {
     ["ghcr.io/aws/karpenter/controller:v0.37.1", "0.37.1"],
     ["public.ecr.aws/karpenter/controller:1.15.0@sha256:0123abcd", "1.15.0"],
     ["mcr.microsoft.com/aks/karpenter/controller:v1.14.5-rc.1", "1.14.5-rc.1"],
+    ["ghcr.io/karpenter-gcp/karpenter-provider-gcp:v0.9.0", "0.9.0"],
     ["registry.local:5000/karpenter/controller:1.2", "1.2"],
   ])("finds the version in %s", (image, version) => {
     expect(parseVersionFromImage(image)).toBe(version);

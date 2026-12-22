@@ -95,7 +95,7 @@ describe.skipIf(!(await appReady({ cluster: true })))("Karpenter on GCP", () => 
     // has a card for its NodeClaim still waiting for its node; it sets no
     // memory limit, and the NodeOverlay that can apply to it is on its card.
     await openTab(frame, "Overview", [
-      "Karpenter 0.8.0",
+      "Karpenter 0.9.0",
       "gke",
       "gke-pend1",
       /\/ —$/,
@@ -111,8 +111,9 @@ describe.skipIf(!(await appReady({ cluster: true })))("Karpenter on GCP", () => 
   it("shows the node classes", async () => {
     // The GCENodeClass is served as v1alpha1. Its image family comes from its
     // family term, and its service account is shown, and its two pod ranges,
-    // the subnetRangeNames of v0.7.0. A value follows its label in the element
-    // of the item, so the pattern names both.
+    // the subnetRangeNames of v0.7.0. The image family of the GCENodeClass
+    // ubuntu has the release of its osVersion. A value follows its label in the
+    // element of the item, so the pattern names both.
     await openTab(frame, "Node Classes", [
       "Node Classes",
       /^default\b/,
@@ -121,6 +122,7 @@ describe.skipIf(!(await appReady({ cluster: true })))("Karpenter on GCP", () => 
       /^Image Family\s+ContainerOptimizedOS$/,
       /^Service Account\s+karpenter-node@lab\.iam\.gserviceaccount\.com$/,
       /^Subnet Ranges\s+pods-a, pods-b$/,
+      /^Image Family\s+Ubuntu 24\.04$/,
     ]);
   });
 
@@ -252,7 +254,7 @@ describe.skipIf(!(await appReady({ cluster: true })))("Karpenter on GCP", () => 
     await expectReadyColumnOnly(frame, "True");
     await expectInDetails(frame, [
       "channel: stable; family: ContainerOptimizedOS",
-      "projects/gke-node-images/global/images/gke-1336-gke1046000-cos-121-18867-90-38-c-pre: kubernetes.io/arch In [amd64]",
+      "projects/gke-node-images/global/images/gke-1336-gke1046000-cos-121-18867-90-38-c-pre: Kubernetes 1.33.6-gke.1046000, kubernetes.io/arch In [amd64]",
       "boot disk: 100 GiB, pd-balanced",
       "maxPods: 64",
       "Used By",
@@ -285,6 +287,29 @@ describe.skipIf(!(await appReady({ cluster: true })))("Karpenter on GCP", () => 
       "lab/env=prod",
       "TimeSharing, 4 clients per GPU",
     ]);
+    // The fields of v0.9.0: IP forwarding and the CPU manager policy of the
+    // kubelet. The GKE release of the image is above, with the image.
+    await expectInDetails(frame, ["IP Forwarding", "cpuManagerPolicy: static"]);
+  });
+
+  it("shows the Ubuntu release of a GCENodeClass on its page and in its details", async () => {
+    // The osVersion of v0.9.0 after the family Ubuntu. The GCENodeClass names no
+    // pod range, so its Subnet is empty; its image selector term as it is
+    // written is in the details only.
+    await openKindPage(frame, "gcenodeclasses", "GCE Node Classes");
+
+    const row = await expectListRow(frame, gceNodeClassColumns, [
+      "ubuntu",
+      "Ubuntu 24.04=latest",
+      "boot 60 GiB pd-balanced",
+      "True",
+      agePattern,
+    ]);
+    await expectEmptyCells(frame, row, ["Subnet"]);
+
+    await clickAndExpectDetails(frame, row.getByText("ubuntu", { exact: true }).first(), /^GCENodeClass: ubuntu/);
+    await expectReadyColumnOnly(frame, "True");
+    await expectInDetails(frame, ["family: Ubuntu; osVersion: 24.04; version: latest"]);
   });
 
   it("lists the GCECustomMachineTypes on their page, and shows the details of one", async () => {
