@@ -1,5 +1,5 @@
 // The spec and status types of karpenter.k8s.aws/v1 (EC2NodeClass), after the Go types of
-// aws/karpenter-provider-aws v1.15.0 (pkg/apis/v1) and the optional fields of its generated CRD.
+// aws/karpenter-provider-aws v1.15.5 (pkg/apis/v1) and the optional fields of its generated CRD.
 
 import type { Condition, NodeSelectorRequirement } from "../types";
 

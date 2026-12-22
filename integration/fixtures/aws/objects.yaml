@@ -651,4 +651,4 @@ spec:
     spec:
       containers:
         - name: controller
-          image: public.ecr.aws/karpenter/controller:1.15.1
+          image: public.ecr.aws/karpenter/controller:1.15.5

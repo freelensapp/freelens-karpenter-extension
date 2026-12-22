@@ -93,7 +93,7 @@ describe.skipIf(!(await appReady({ cluster: true })))("Karpenter on AWS", () => 
     // and the NodeOverlay that applies to it is on its card, with
     // spot-adjustment, which Karpenter rejected for a conflict with it, apart.
     await openTab(frame, "Overview", [
-      "Karpenter 1.15.1",
+      "Karpenter 1.15.5",
       "general",
       "general-pend1",
       "+2 empty",
