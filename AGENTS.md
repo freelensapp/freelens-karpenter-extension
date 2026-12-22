@@ -1127,10 +1127,9 @@ The workflows of the template:
 | `mise-lock-check.yaml`   | on a change to `mise.lock`: no checksum changed for an unchanged tool version |
 | `cleanup-cache.yaml`     | on a closed pull request: deletes the caches of its merge ref                 |
 
-The release workflows (`npm-version.yaml`, `tag.yaml`, `release.yaml`) are
-described in `RELEASE.md`, the Claude Code workflows (`claude.yaml`,
-`claude-task.yaml`, the template's) in "GitHub Actions (Claude Code Action)
-Rules".
+The release workflows are `npm-version.yaml`, `tag.yaml` and `release.yaml`. The
+Claude Code workflows (`claude.yaml`, `claude-task.yaml`, the template's) are
+described in "GitHub Actions (Claude Code Action) Rules".
 
 The type check has a workflow of its own, on pull requests and on pushes to
 `main`, as in Freelens. It runs every program, tests, tooling and environment
