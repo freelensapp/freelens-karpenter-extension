@@ -3,17 +3,19 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { observable, runInAction } from "mobx";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { loadError } from "../../../../test/host-store";
 import { ScalingDecisions } from "./ScalingDecisions";
 
 // The stores of the host keep one observable array each and update it in place.
 const events = observable.array<object>([], { deep: false });
 const nodePools = observable.array<object>([], { deep: false });
 const nodes = observable.array<object>([], { deep: false });
+const eventErrors = observable.array<Error>([], { deep: false });
 
 vi.mock("../../data/stores", () => ({
-  getKarpenterEventStore: () => ({ items: events }),
-  getNodePoolStore: () => ({ items: nodePools }),
-  getNodeStore: () => ({ items: nodes }),
+  getKarpenterEventStore: () => ({ items: events, loadErrors: eventErrors }),
+  getNodePoolStore: () => ({ items: nodePools, loadErrors: [] }),
+  getNodeStore: () => ({ items: nodes, loadErrors: [] }),
 }));
 
 const NOW = Date.parse("2026-10-16T12:00:00Z");
@@ -68,6 +70,7 @@ afterEach(() => {
   cleanup();
   runInAction(() => {
     events.clear();
+    eventErrors.clear();
     nodePools.clear();
     nodes.clear();
   });
@@ -158,5 +161,14 @@ describe("ScalingDecisions", () => {
 
     fireEvent.click(screen.getAllByTitle("Clear selected time bucket")[0]!);
     expect(screen.queryAllByTitle("Clear selected time bucket")).toHaveLength(0);
+  });
+
+  it("tells events that could not be read from none", () => {
+    render(<ScalingDecisions />);
+    expect(screen.getByText("0 / 0 karpenter events")).toBeTruthy();
+    expect(screen.queryByText(/Could not read/)).toBeNull();
+
+    act(() => runInAction(() => eventErrors.replace([loadError(403)])));
+    expect(screen.getByText("Could not read Events: access denied (403).")).toBeTruthy();
   });
 });

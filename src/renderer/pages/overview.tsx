@@ -3,6 +3,14 @@ import { useState } from "react";
 import { NodeClaim } from "../api/nodeclaim/nodeclaim-v1";
 import { KarpenterCard } from "../components/KarpenterCard/KarpenterCard";
 import { PieChart } from "../components/PieChart/pie-chart";
+import { LoadErrors } from "../components/shared/LoadErrors";
+import {
+  nodeClaimSource,
+  nodeOverlaySource,
+  nodePoolSource,
+  nodeSource,
+  podCountSources,
+} from "../data/load-error-sources";
 import style from "./dashboard.module.scss";
 import {
   claimingByPoolName,
@@ -40,6 +48,9 @@ export const OverviewTab = observer(({ nodePools, nodes, nodeClaims, search, set
 
   return (
     <>
+      <LoadErrors
+        sources={[nodePoolSource(), nodeSource(), nodeClaimSource(), nodeOverlaySource(), ...podCountSources()]}
+      />
       <div style={{ marginBottom: 16 }}>
         <div className="row">
           <PieChart

@@ -6,6 +6,7 @@ import { NodeClaim } from "../../api/nodeclaim/nodeclaim-v1";
 import { NodeOverlay } from "../../api/nodeoverlay/nodeoverlay-v1alpha1";
 import { NodePool } from "../../api/nodepool/nodepool-v1";
 import { COLOR, ICON, LABEL, STATUS_BORDER_COLOR } from "../../config/theme";
+import { eventSource } from "../../data/load-error-sources";
 import { getNodeUsage, useNodeMetrics } from "../../data/node-metrics";
 import { detectProvider, NODE_CLASS_KIND, openNodeClassDetail } from "../../data/nodeclass";
 import { getNodeOverlayStore } from "../../data/stores";
@@ -27,6 +28,7 @@ import {
   parseCpuCores,
   parseMemGi,
 } from "../../utils/kube-helpers";
+import { LoadErrors } from "../shared/LoadErrors";
 import { CardLoadingSkeleton, Spinner } from "../shared/LoadingSkeleton";
 import { StatusBadge } from "../shared/StatusBadge";
 import { formatUsage, getNodeClaimInstanceType } from "./card-utils";
@@ -67,7 +69,9 @@ const PoolEventTimeline = observer(function PoolEventTimeline({
   if (allMatchedEvents.length === 0) {
     return (
       <div className={style.historyEmpty}>
-        No events found for <strong>{poolName}</strong>.{" "}
+        <LoadErrors sources={[eventSource()]}>
+          No events found for <strong>{poolName}</strong>.{" "}
+        </LoadErrors>
         <button type="button" onClick={refresh} className={style.historyRefresh}>
           &#x21BB; Refresh
         </button>
@@ -77,6 +81,7 @@ const PoolEventTimeline = observer(function PoolEventTimeline({
 
   return (
     <div className={style.historyChart}>
+      <LoadErrors sources={[eventSource()]} />
       <table className={style.eventTable}>
         <colgroup>
           <col style={{ width: "5%" }} />

@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
 
 import { Renderer } from "@freelensapp/extensions";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { runInAction } from "mobx";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { hostStore, loadError } from "../../../test/host-store";
 import { EC2NodeClass } from "../api/ec2nodeclass/ec2nodeclass-v1";
 import { NodePool } from "../api/nodepool/nodepool-v1";
 import { useSubscribedStores } from "../data/use-subscribed-stores";
@@ -111,14 +113,17 @@ const gpuClass = new EC2NodeClass({
   },
 });
 
+const nodePoolStore = hostStore("/apis/karpenter.sh/v1/nodepools", nodePools);
+
 vi.mock("../data/stores", () => ({
-  getNodePoolStore: () => ({ items: nodePools, api: { apiBase: "/apis/karpenter.sh/v1/nodepools" } }),
+  getNodePoolStore: () => nodePoolStore,
 }));
 
 vi.mock("../data/use-subscribed-stores", () => ({ useSubscribedStores: vi.fn() }));
 
 afterEach(() => {
   cleanup();
+  runInAction(() => Object.assign(nodePoolStore, { items: nodePools, loadErrors: [] }));
   vi.clearAllMocks();
 });
 
@@ -209,5 +214,15 @@ describe("EC2NodeClassDetails", () => {
 
     const [stores] = vi.mocked(useSubscribedStores).mock.calls[0] ?? [];
     expect(stores?.map((store) => store?.api.apiBase)).toEqual(["/apis/karpenter.sh/v1/nodepools"]);
+  });
+
+  it("tells NodePools that could not be read from none that uses it", () => {
+    runInAction(() => (nodePoolStore.items = []));
+    render(<EC2NodeClassDetails object={defaultClass} />);
+    expect(screen.getByText("None")).toBeTruthy();
+
+    act(() => runInAction(() => (nodePoolStore.loadErrors = [loadError(403)])));
+    expect(screen.queryByText("None")).toBeNull();
+    expect(screen.getByText("Could not read Node Pools: access denied (403).")).toBeTruthy();
   });
 });

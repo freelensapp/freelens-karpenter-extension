@@ -1,6 +1,7 @@
-import { describe, expect, it, vi } from "vitest";
+import { runInAction } from "mobx";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { hostStore, loadError } from "../../../test/host-store";
-import { isStoreLoaded, loadAndSubscribe } from "./load";
+import { isStoreLoaded, loadAndSubscribe, loadKarpenterData } from "./load";
 
 const fast = { delayMs: 1 };
 const signal = () => new AbortController().signal;
@@ -132,5 +133,151 @@ describe("loadAndSubscribe", () => {
 
   it("does nothing for a store the cluster does not serve", async () => {
     expect(await loadAndSubscribe(undefined, signal())).toBeUndefined();
+  });
+});
+
+type Store = ReturnType<typeof hostStore<object>>;
+
+const stores: Record<"crds" | "nodes" | "namespaces" | "pods" | "events", Store> & { nodePools?: Store } = {} as never;
+
+vi.mock("./stores", () => ({
+  getCrdStore: () => stores.crds,
+  getNodePoolStore: () => stores.nodePools,
+  getNodeStore: () => stores.nodes,
+  getNamespaceStore: () => stores.namespaces,
+  getPodStore: () => stores.pods,
+  getKarpenterEventStore: () => stores.events,
+  getNodeClaimStore: () => undefined,
+  getNodeOverlayStore: () => undefined,
+  getEC2NodeClassStore: () => undefined,
+  getEKSNodeClassStore: () => undefined,
+  getAKSNodeClassStore: () => undefined,
+  getGCENodeClassStore: () => undefined,
+  getGCECustomMachineTypeStore: () => undefined,
+  karpenterEventNamespaces: ["default", "karpenter"],
+}));
+
+vi.mock("./controller-version", () => ({
+  fetchControllerVersion: async () => null,
+  parseVersionFromCrd: () => "1.15.0",
+}));
+
+const named = (name: string) => ({ getName: () => name });
+const nodePoolCrd = named("nodepools.karpenter.sh");
+
+beforeEach(() => {
+  Object.assign(stores, {
+    crds: hostStore("/apis/crds", [nodePoolCrd]),
+    nodePools: hostStore("/apis/nodepools"),
+    nodes: hostStore("/api/v1/nodes"),
+    namespaces: hostStore("/api/v1/namespaces", [named("a"), named("b")]),
+    pods: hostStore("/api/v1/pods"),
+    events: hostStore("/api/v1/events"),
+  });
+});
+
+afterEach(() => {
+  vi.clearAllMocks();
+});
+
+describe("loadKarpenterData", () => {
+  it("loads the pods of every namespace and the events, and stops every subscription", async () => {
+    await stores.crds.loadAll();
+    const data = await loadKarpenterData(signal());
+
+    if (typeof data === "string") throw new Error(data);
+    expect(data.version).toBe("1.15.0");
+    expect(stores.pods.loadAll).toHaveBeenCalledWith(expect.objectContaining({ namespaces: ["a", "b"] }));
+    expect(stores.events.loadAll).toHaveBeenCalledWith(
+      expect.objectContaining({ namespaces: ["default", "karpenter"] }),
+    );
+
+    data.dispose();
+    for (const store of [stores.nodePools, stores.nodes, stores.pods, stores.events]) {
+      expect(store?.dispose).toHaveBeenCalledTimes(1);
+    }
+  });
+
+  it("is not installed when the CRDs were listed without the one of the NodePools", async () => {
+    stores.nodePools = undefined;
+    stores.crds = hostStore("/apis/crds", [named("others.example.com")]);
+
+    expect(await loadKarpenterData(signal())).toBe("not-installed");
+  });
+
+  it.each([
+    ["403", loadError(403), 1],
+    ["503, after every try", loadError(503), 5],
+    ["an error without a status code", loadError(), 1],
+  ])("is not readable when the list of the CRDs fails with %s", async (_, error, tries) => {
+    stores.nodePools = undefined;
+    stores.crds = hostStore("/apis/crds", [], [[error]]);
+
+    expect(await loadKarpenterData(signal(), undefined, fast)).toBe("not-readable");
+    expect(stores.crds.loadAll).toHaveBeenCalledTimes(tries);
+  });
+
+  // The host serves the custom resources from the discovery of the cluster while `failedLoading` is true.
+  it("lists the CRDs without onLoadFailure, and leaves the store of the host failed", async () => {
+    stores.nodePools = undefined;
+    stores.crds = hostStore("/apis/crds", [], [[loadError(403)]]);
+    await loadKarpenterData(signal());
+
+    expect(stores.crds.loadAll.mock.calls[0]?.[0]).not.toHaveProperty("onLoadFailure");
+    expect(stores.crds.failedLoading).toBe(true);
+  });
+
+  it("loads the dashboard of NodePools that are served without the CRDs, and does not list the CRDs again", async () => {
+    stores.crds = hostStore("/apis/crds", [], [[loadError(403)]]);
+    await stores.crds.loadAll();
+    const data = await loadKarpenterData(signal());
+
+    expect(data).toMatchObject({ version: "installed" });
+    expect(stores.crds.loadAll).toHaveBeenCalledTimes(1);
+    expect(stores.crds.failedLoading).toBe(true);
+  });
+
+  it("loads the dashboard when the failed list of the CRDs has the host serve the NodePools", async () => {
+    const nodePools = stores.nodePools;
+    stores.nodePools = undefined;
+    stores.crds = hostStore("/apis/crds", [], [[loadError(403)]]);
+    const { loadAll } = stores.crds;
+    runInAction(() => {
+      stores.crds.loadAll = vi.fn(async (params) => {
+        const result = await loadAll(params);
+        stores.nodePools = nodePools;
+        return result;
+      });
+    });
+
+    expect(await loadKarpenterData(signal())).toMatchObject({ version: "installed" });
+  });
+
+  it("waits for a load of the CRDs that the host has started", async () => {
+    stores.nodePools = undefined;
+    const hostLoad = stores.crds.loadAll();
+    const loading = loadKarpenterData(signal());
+    await hostLoad;
+    await loading;
+
+    expect(stores.crds.loadAll).toHaveBeenCalledTimes(1);
+  });
+
+  it("loads the pods of the namespaces the host knows when the namespaces cannot be listed", async () => {
+    stores.namespaces = hostStore("/api/v1/namespaces", [], [[loadError(403)]]);
+    await loadKarpenterData(signal());
+
+    expect(stores.pods.loadAll).toHaveBeenCalledWith(expect.objectContaining({ namespaces: undefined }));
+  });
+
+  it("subscribes to nothing when it is aborted", async () => {
+    const controller = new AbortController();
+    const loading = loadKarpenterData(controller.signal);
+    controller.abort();
+    await loading;
+
+    for (const store of [stores.nodePools, stores.nodes, stores.pods, stores.events]) {
+      expect(store?.subscribe).not.toHaveBeenCalled();
+    }
   });
 });

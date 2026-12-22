@@ -50,6 +50,8 @@ export const getGCECustomMachineTypeStore = () =>
 /** The host's stores of the built-in kinds the dashboard reads. */
 export const getNodeStore = () => Renderer.K8sApi.nodesStore;
 export const getPodStore = () => Renderer.K8sApi.podsStore;
+export const getNamespaceStore = () => Renderer.K8sApi.namespaceStore;
+export const getCrdStore = () => Renderer.K8sApi.crdStore;
 
 /**
  * The namespaces whose events the dashboard reads. Karpenter writes the events of its cluster-scoped objects

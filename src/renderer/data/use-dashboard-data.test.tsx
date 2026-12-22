@@ -84,16 +84,36 @@ describe("useKarpenterDashboardData", () => {
   });
 
   it("is not installed when the cluster has no NodePool CRD", async () => {
-    load.mockResolvedValue(null);
+    load.mockResolvedValue("not-installed");
 
     render(<Probe />);
 
     expect(await screen.findByText("not-installed")).toBeDefined();
   });
 
+  it("is not readable when the CRDs could not be listed, and shown again while they are listed again", async () => {
+    load.mockResolvedValueOnce("not-readable").mockReturnValueOnce(new Promise(() => {}));
+
+    const { unmount } = render(<Probe />);
+    expect(await screen.findByText("not-readable")).toBeDefined();
+    unmount();
+
+    render(<Probe />);
+    expect(screen.getByText("not-readable")).toBeDefined();
+    expect(load).toHaveBeenCalledTimes(2);
+  });
+
+  it("does not take a load that threw for a cluster without Karpenter", async () => {
+    load.mockRejectedValue(new Error("unexpected"));
+
+    render(<Probe />);
+
+    expect(await screen.findByText("not-readable")).toBeDefined();
+  });
+
   it("follows a CRD that the host registers after the first render, and stops the first load's subscriptions", async () => {
     const dispose = vi.fn();
-    load.mockResolvedValueOnce(null).mockResolvedValueOnce({ version: "1.15.0", dispose });
+    load.mockResolvedValueOnce("not-installed").mockResolvedValueOnce({ version: "1.15.0", dispose });
 
     render(<Probe />);
     expect(await screen.findByText("not-installed")).toBeDefined();

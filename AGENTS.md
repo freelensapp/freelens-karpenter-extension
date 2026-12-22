@@ -181,6 +181,7 @@ src/
   renderer/config/theme.ts       # Colours, icons, labels and status mappings
   renderer/icons/                # SVG icons, imported with ?raw
 test/freelens-extensions.ts      # Stub of @freelensapp/extensions for the unit tests
+test/host-store.ts               # A store that loads, and fails, as the host's, for the unit tests
 environment-tests/               # Probes for the per-environment programs
 build/                           # Vite plugins: host modules, standard decorators, CSS module declarations
 integration/__tests__/           # Integration tests, run against Freelens dev over CDP, and their shared module
@@ -199,7 +200,7 @@ from the objects is in pure modules next to them, which the unit tests cover:
 `components/Topology/topology-utils.ts`,
 `components/NodeClassesTab/nodeclass-card.ts`,
 `components/KarpenterCard/card-utils.ts`, `utils/karpenter-events.ts`,
-`utils/kube-helpers.ts`, `utils/printer-columns.ts`,
+`utils/kube-helpers.ts`, `utils/load-errors.ts`, `utils/printer-columns.ts`,
 `pages/nodepools/nodepool-columns.ts`, `pages/nodeclaims/nodeclaim-columns.ts`,
 `pages/nodeoverlays/nodeoverlay-columns.ts`,
 `pages/ec2nodeclasses/ec2nodeclass-columns.ts`,
@@ -267,10 +268,30 @@ Claims page, and the NodeClass column with `nodeClassPage` of
   then the controller version (`data/controller-version.ts`: the Deployment
   labelled `app.kubernetes.io/name=karpenter` in any namespace, then one
   named `karpenter*` in `karpenter` or `karpenter-system`, then the version in
-  the NodePool CRD, else "installed"). `loadAndSubscribe` loads a store again
-  when the load failed, with a growing wait, because the API server can answer
-  429 to the first list of a kind whose CRD was just created, and the host's
-  `loadAll` then resolves with the store empty.
+  the NodePool CRD, else "installed"). `loadAndSubscribe` tries a load again,
+  with a growing wait, only when `Renderer.K8sApi.getStatusCode` gives 429 or
+  503 for one of its errors, which the API server answers to the first lists of
+  a kind whose CRD was just created. Any other failure, such as the 403 of a
+  namespace the user may not read, ends at the first try. The store is
+  subscribed to either way.
+- **Loads that failed**: a store tells them by its `loadErrors`, not by
+  `isLoaded`, and `isStoreLoaded` of `data/load.ts` says whether its last load
+  succeeded (see "Rules That Fail Silently"). A view that reads a store shows
+  its errors with `LoadErrors` of `components/shared/`, a line with the kind and
+  the reason ("Could not read some Pods: access denied (403)."), in every tab
+  above what the tab shows, and in details in the item of the objects. The text
+  of an empty store ("None", "No events found") is a child of `LoadErrors`, or
+  depends on `hasLoadErrors`, so that it shows only when the store was read. The
+  texts are in `utils/load-errors.ts`, the stores with their kinds in
+  `data/load-error-sources.ts`. The kind list pages need none of it: the host's
+  list layout shows the `loadErrors` in its header.
+- **The CRDs**: `loadKarpenterData` looks for the NodePool CRD only when the
+  cluster does not serve the NodePools. For a user who may not list the CRDs the
+  host registers the APIs of the custom resources from the discovery of the
+  cluster, and the dashboard shows as for any other user. When they are not
+  served either, the page says that the CRDs could not be read ("not-readable"
+  of `data/use-dashboard-data.ts`); "not installed" is only for a list of the
+  CRDs that succeeded without the one of the NodePools.
 - **The page's state**: `data/use-dashboard-data.ts` keys the load on the API
   bases of the served stores, so the page loads again, and stops the old
   subscriptions, when a Karpenter CRD appears or goes away while it is open.
@@ -288,8 +309,8 @@ Claims page, and the NodeClass column with `nodeClassPage` of
   and NodeOverlays of a NodePool, or the NodePools of a NodeOverlay or of a
   node class.
   `useSubscribedStores` of
-  `data/use-subscribed-stores.ts` loads them when they are not loaded, and
-  subscribes to them while the details are open.
+  `data/use-subscribed-stores.ts` loads them unless their last load succeeded,
+  and subscribes to them while the details are open.
 
 `customResources` lists the model classes of the kinds with a page of the
 extension (`custom-resources.ts`, with a test): while the extension is
@@ -643,9 +664,24 @@ mechanism; this is the list to check a change against.
   array when an object is added, removed or updated (by id and
   `resourceVersion`); an `observer` that reads the items while it renders, with
   no memo, follows them anyway ("Data Layer").
-- **`loadAll` resolves when the load failed.** It reports the failure through
-  `onLoadFailure` and leaves the store empty. Pass `onLoadFailure` and decide
-  what a failure means, as `loadAndSubscribe` does.
+- **`loadAll` resolves when the load failed.** With `onLoadFailure` it reports
+  each list that failed there and in `loadErrors`, loads what it can, and leaves
+  `isLoaded` `true` and `failedLoading` `false`, also when every list failed. A
+  view that takes `isLoaded` for success says "None" of objects the user may not
+  read. An empty `loadErrors` is no proof of success either: a load clears it
+  when it starts, and an aborted one, as the first of every view under
+  `React.StrictMode`, adds nothing. Ask `isStoreLoaded` before leaving out a
+  load, and load through `loadAndSubscribe` ("Data Layer").
+- **`loadErrors` is read while an `observer` renders.** It is observable, and
+  every load replaces it. Read in an effect or a memo, it is the state of that
+  moment, and the view keeps an error that is gone or misses one that came
+  later.
+- **The CRDs are loaded without `onLoadFailure`.** The host serves the custom
+  resources from the discovery of the cluster only while the `failedLoading` of
+  its `crdStore` is `true`. A load with `onLoadFailure` sets it to `false`, and
+  the APIs, the stores and the sidebar entries of every Karpenter kind go away
+  for a user who may not list the CRDs. Only such a user sees it
+  ("Data Layer").
 - **An effect creates what its cleanup aborts or releases.** Freelens dev
   renders in `React.StrictMode`, which runs an effect, cleans it up and runs
   it again on the same instance. An `AbortController` kept in a `useRef` is
@@ -910,8 +946,10 @@ the test needs. Here it has, besides the template's `LensExtensionKubeObject`,
 `DrawerItem`, `DrawerItemLabels` and `DrawerTitle`, `Badge` with its class, `BadgeBoolean` with
 `getBooleanText` and `getBooleanClass` (a class named after the value), `Icon`,
 `WithTooltip`, `KubeObjectAge` and `LocaleDate` as plain elements, `KubeObjectListLayout` as
-a plain table of the items of its store, and `Navigation.navigate` and
-`Navigation.showDetails` as spies. The other host modules are not stubbed: `react`, `mobx` and
+a plain table of the items of its store, `TabLayout` as its content, `getStatusCode` for the `Status` in the
+causes of an error, and `Navigation.navigate` and
+`Navigation.showDetails` as spies. `test/host-store.ts` has a store that loads as the host's, `loadErrors` included, for
+the tests of the loading and of what the views show when it failed. The other host modules are not stubbed: `react`, `mobx` and
 `mobx-react` resolve to the devDependencies, the host's versions.
 
 Vitest runs the development build of mobx, so a test that imports

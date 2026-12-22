@@ -3,6 +3,8 @@ import { observer } from "mobx-react";
 import { nodePoolsOfNodeClass } from "../components/NodeClassesTab/nodeclass-card";
 import { Badges } from "../components/shared/Badges";
 import { DetailsLink } from "../components/shared/DetailsLink";
+import { LoadErrors } from "../components/shared/LoadErrors";
+import { nodePoolSource } from "../data/load-error-sources";
 import { getNodePoolStore } from "../data/stores";
 import { useSubscribedStores } from "../data/use-subscribed-stores";
 import { nodePoolSelfLink } from "../utils/kube-helpers";
@@ -195,16 +197,15 @@ export const AKSNodeClassDetails = observer(
           <>
             <DrawerTitle>Node Pools</DrawerTitle>
             <DrawerItem name="Used By">
-              {nodePools.length === 0
-                ? "None"
-                : nodePools.map((name, index) => (
-                    <span key={name}>
-                      {index > 0 && ", "}
-                      <DetailsLink selfLink={nodePoolSelfLink(name)} title={`Open Node Pool ${name}`}>
-                        {name}
-                      </DetailsLink>
-                    </span>
-                  ))}
+              {nodePools.map((name, index) => (
+                <span key={name}>
+                  {index > 0 && ", "}
+                  <DetailsLink selfLink={nodePoolSelfLink(name)} title={`Open Node Pool ${name}`}>
+                    {name}
+                  </DetailsLink>
+                </span>
+              ))}
+              <LoadErrors sources={[nodePoolSource()]}>{nodePools.length === 0 && "None"}</LoadErrors>
             </DrawerItem>
           </>
         )}

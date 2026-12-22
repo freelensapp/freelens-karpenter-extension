@@ -10,8 +10,11 @@
 
 import { observer } from "mobx-react";
 import React, { useMemo, useState } from "react";
+import { nodePoolSource, nodeSource, podCountSources } from "../../data/load-error-sources";
 import { useItems } from "../../data/use-items";
 import { buildPodCountMap, type CondStatus, getNodeStatus } from "../../utils/kube-helpers";
+import { hasLoadErrors } from "../../utils/load-errors";
+import { LoadErrors } from "../shared/LoadErrors";
 import { ResponsiveTreemap } from "./TreemapView";
 import style from "./topology.module.scss";
 import { computeKpi, type GroupBy, groupNodes, type NodeGroup, type SizeBy, STATUS_COLOR } from "./topology-utils";
@@ -217,6 +220,8 @@ export const Topology: React.FC<TopologyProps> = observer(
 
     return (
       <div className={style.root}>
+        <LoadErrors sources={[nodePoolSource(), nodeSource(), ...podCountSources()]} />
+
         {/* ── KPI strip ──────────────────────────────────────────────── */}
         <div className={style.kpiStrip}>
           <Kpi label="Node Pools" value={kpi.poolCount} />
@@ -278,7 +283,8 @@ export const Topology: React.FC<TopologyProps> = observer(
 
         {/* ── Body ─────────────────────────────────────────────────── */}
         {empty ? (
-          <div className={style.empty}>No nodes found in the cluster.</div>
+          // Without the nodes, the line above says why there are none.
+          !hasLoadErrors(nodeSource().store) && <div className={style.empty}>No nodes found in the cluster.</div>
         ) : (
           <div className={style.body}>
             <div className={style.chartCard}>

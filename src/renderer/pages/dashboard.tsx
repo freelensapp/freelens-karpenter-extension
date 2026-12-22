@@ -3,9 +3,10 @@ import { observer } from "mobx-react";
 import { useState } from "react";
 import { NodeClassesTab } from "../components/NodeClassesTab/NodeClassesTab";
 import { ScalingDecisions } from "../components/ScalingDecisions/ScalingDecisions";
+import { LoadErrors } from "../components/shared/LoadErrors";
 import { KarpenterPageLoading } from "../components/shared/LoadingSkeleton";
 import { Topology } from "../components/Topology/Topology";
-import { getNodeClaimStore, getNodePoolStore, getNodeStore } from "../data/stores";
+import { getCrdStore, getNodeClaimStore, getNodePoolStore, getNodeStore } from "../data/stores";
 import { useKarpenterDashboardData } from "../data/use-dashboard-data";
 import style from "./dashboard.module.scss";
 import { OverviewTab } from "./overview";
@@ -23,6 +24,45 @@ export interface KarpenterDashboardProps {
   extension: Renderer.LensExtension;
 }
 
+function NotInstalled() {
+  return (
+    <div className={style.karpenterNotInstalled}>
+      <div className={style.karpenterNotInstalledIcon}>⚠️</div>
+      <h2 className={style.karpenterNotInstalledTitle}>Karpenter is not installed</h2>
+      <p className={style.karpenterNotInstalledMsg}>
+        No <code>nodepools.karpenter.sh</code> CRD was found in this cluster.
+      </p>
+      <p className={style.karpenterNotInstalledMsg}>
+        Install Karpenter to manage autoscaling node pools. See the{" "}
+        <a
+          href="https://karpenter.sh/docs/getting-started/"
+          target="_blank"
+          rel="noreferrer"
+          style={{ color: "#00a7e1" }}
+        >
+          official documentation
+        </a>{" "}
+        for setup instructions.
+      </p>
+    </div>
+  );
+}
+
+/** In place of the dashboard when the CRDs could not be listed, and the cluster serves no NodePools either. */
+function CrdsNotReadable() {
+  return (
+    <div className={style.karpenterNotInstalled}>
+      <div className={style.karpenterNotInstalledIcon}>⚠️</div>
+      <h2 className={style.karpenterNotInstalledTitle}>The CRDs could not be read</h2>
+      <p className={style.karpenterNotInstalledMsg}>
+        The list of <code>customresourcedefinitions.apiextensions.k8s.io</code> failed, so it is not known whether
+        Karpenter is installed in this cluster.
+      </p>
+      <LoadErrors sources={[{ kind: "Custom Resource Definitions", store: getCrdStore() }]} />
+    </div>
+  );
+}
+
 /**
  * The Karpenter page. An `observer`: it follows the host's stores and API registry, so it shows the dashboard as
  * soon as the cluster serves the Karpenter CRDs, also when they arrive after it has rendered.
@@ -32,8 +72,8 @@ export const KarpenterDashboard = observer((_props: KarpenterDashboardProps) => 
   const [search, setSearch] = useState("");
   const data = useKarpenterDashboardData();
 
-  // ── Karpenter not installed ──────────────────────────────────────────────
-  if (data.status === "not-installed") {
+  // ── Karpenter not installed, or not known to be ──────────────────────────
+  if (data.status === "not-installed" || data.status === "not-readable") {
     return (
       <Renderer.Component.TabLayout scrollable={false} contentClass={style.tabContent}>
         <div
@@ -60,25 +100,7 @@ export const KarpenterDashboard = observer((_props: KarpenterDashboardProps) => 
           </button>
         </div>
         <div className={style.fluxContent}>
-          <div className={style.karpenterNotInstalled}>
-            <div className={style.karpenterNotInstalledIcon}>⚠️</div>
-            <h2 className={style.karpenterNotInstalledTitle}>Karpenter is not installed</h2>
-            <p className={style.karpenterNotInstalledMsg}>
-              No <code>nodepools.karpenter.sh</code> CRD was found in this cluster.
-            </p>
-            <p className={style.karpenterNotInstalledMsg}>
-              Install Karpenter to manage autoscaling node pools. See the{" "}
-              <a
-                href="https://karpenter.sh/docs/getting-started/"
-                target="_blank"
-                rel="noreferrer"
-                style={{ color: "#00a7e1" }}
-              >
-                official documentation
-              </a>{" "}
-              for setup instructions.
-            </p>
-          </div>
+          {data.status === "not-readable" ? <CrdsNotReadable /> : <NotInstalled />}
         </div>
       </Renderer.Component.TabLayout>
     );
