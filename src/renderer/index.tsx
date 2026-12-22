@@ -14,7 +14,6 @@ import { NodeClaim } from "./api/nodeclaim/nodeclaim-v1";
 import { NodeClass as EKSNodeClass } from "./api/nodeclass/nodeclass-v1";
 import { NodeOverlay } from "./api/nodeoverlay/nodeoverlay-v1alpha1";
 import { NodePool } from "./api/nodepool/nodepool-v1";
-import { withDetailsErrorBoundary, withPageErrorBoundary } from "./components/error-boundary";
 import { customResources } from "./custom-resources";
 import {
   getAKSNodeClassStore,
@@ -56,12 +55,10 @@ export function KarpenterIcon(props: Renderer.Component.IconProps) {
   return <Icon {...props} svg={svgIconLogo} />;
 }
 
-// The pages render inside an error boundary, so that an error they throw stays in the page instead of replacing the
-// main area of the cluster with the host's error.
 export default class KarpenterExtensionRenderer extends Renderer.LensExtension {
   customResources = customResources;
 
-  clusterPages: Renderer.LensExtension["clusterPages"] = [
+  clusterPages = [
     {
       id: pageId.overview,
       components: {
@@ -116,11 +113,11 @@ export default class KarpenterExtensionRenderer extends Renderer.LensExtension {
         Page: () => <GCECustomMachineTypesPage extension={this} />,
       },
     },
-  ].map((registration) => withPageErrorBoundary(this, registration));
+  ];
 
   // The details of the kinds, one registration for every modeled version, and the Karpenter section of the host's
   // Node details. Each comes after the host's own: for a kind, its printer columns and conditions.
-  kubeObjectDetailItems: Renderer.LensExtension["kubeObjectDetailItems"] = [
+  kubeObjectDetailItems = [
     Renderer.K8sApi.detailsFor(NodePool, { priority: 10, Details: NodePoolDetails }),
     Renderer.K8sApi.detailsFor(NodeClaim, { priority: 10, Details: NodeClaimDetails }),
     Renderer.K8sApi.detailsFor(NodeOverlay, { priority: 10, Details: NodeOverlayDetails }),
@@ -131,7 +128,7 @@ export default class KarpenterExtensionRenderer extends Renderer.LensExtension {
     Renderer.K8sApi.detailsFor(GCENodeClass, { priority: 10, Details: GCENodeClassDetails }),
     Renderer.K8sApi.detailsFor(GCECustomMachineType, { priority: 10, Details: GCECustomMachineTypeDetails }),
     Renderer.K8sApi.detailsFor(Renderer.K8sApi.Node, { Details: NodeKarpenterDetails }),
-  ].map((registration) => withDetailsErrorBoundary(this, registration));
+  ];
 
   // "Karpenter" has no page of its own: it opens and closes its entries, one level, with no group. The Overview is
   // always there, also to say that Karpenter is not installed; the page of a kind only while the cluster serves it.

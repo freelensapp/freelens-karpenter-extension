@@ -24,7 +24,7 @@ describe it follow the template's `AGENTS.md`; a change to that setup starts
 there, and is copied here.
 
 - **Language**: TypeScript 7.x
-- **Runtime**: Freelens >= 2.1.0 (extension API v2)
+- **Runtime**: Freelens >= 2.2.0 (extension API v2)
 - **Kubernetes APIs**: `karpenter.sh/v1` (NodePool, NodeClaim) and
   `karpenter.sh/v1alpha1` (NodeOverlay) of kubernetes-sigs/karpenter,
   `karpenter.k8s.aws/v1` (EC2NodeClass) of aws/karpenter-provider-aws,
@@ -173,7 +173,7 @@ src/
   renderer/data/                 # Where the data comes from: stores, loading, controller version
   renderer/pages/                # The dashboard (states and tabs), the Overview tab, the page ids and URLs
   renderer/pages/<plural>/       # The list page of a kind, and the values of its columns
-  renderer/components/           # The other tabs, the NodePool card, charts, error boundary, ErrorPage
+  renderer/components/           # The other tabs, the NodePool card, charts
   renderer/components/KindListPage/ # The list page the kinds share, its Name, Age and text columns
   renderer/details/              # The details of the kinds and the Karpenter section of the Node details
   renderer/hooks/                # Data hooks of the NodePool card
@@ -487,7 +487,7 @@ Node Classes, AKS Node Classes, GCE Node Classes and GCE Custom Machine Types ha
    `data/stores.ts`).
 4. **The details**, `details/<kind>-details.tsx`, an `observer` registered
    with `detailsFor` for every modeled version, with `priority: 10`, in
-   `kubeObjectDetailItems`, which maps them through `withDetailsErrorBoundary`.
+   `kubeObjectDetailItems`.
    The host already shows, before them, the metadata, the printer columns and
    the conditions of a custom resource, and, after them, the events of the
    object; the details show the rest of the spec and the status, grouped as
@@ -527,21 +527,20 @@ Node Classes, AKS Node Classes, GCE Node Classes and GCE Custom Machine Types ha
 ## Renderer Components
 
 - Components that read a store or an observable are `observer` components from `mobx-react`, which the build maps to
-  the host's copy. They are function components; the only class component is the error boundary.
-- The pages and the details items render inside an `ErrorBoundary` from `src/renderer/components/error-boundary.tsx`,
-  a class component of the host's React with `getDerivedStateFromError` and `componentDidCatch`. It logs what its
-  children throw while React renders them, with `extension.name` and the component stack, and renders `ErrorPage` in
-  their place. A details item renders again when the host passes a new `object`, which is the boundary's reset key.
-  - The boundary is applied where the registrations are made: `clusterPages` and `kubeObjectDetailItems` are mapped
-    through `withPageErrorBoundary` and `withDetailsErrorBoundary`, each taking `this` and a registration, so an entry
-    added to a field is wrapped as well. A `kubeObjectMenuItems` field would be mapped through
-    `withMenuItemErrorBoundary`. Each field is annotated with its type from `Renderer.LensExtension`
-    (`clusterPages: Renderer.LensExtension["clusterPages"] = [...]`), because the mapping refers to `this`, and its
-    type would otherwise depend on itself.
-  - A `try`/`catch` around the call of a component is not enough: it sees only what the call throws, not what a child
-    throws when React renders it. Such an error goes up to the nearest boundary of the host: the one around the main
-    area of a cluster for a page, and the one around the whole cluster frame for a details item, because the host has
-    none around the details drawer of an extension.
+  the host's copy. They are function components.
+- The host renders every component the extension registers inside an error boundary of its own, from Freelens 2.2 on
+  (contract C6 of `api.md`), so the extension wraps none and has no boundary of its own. An error a component throws
+  while React renders it, in a lifecycle method or in an effect, replaces that component alone, and the host's UI
+  around it stays: the host's error view, the one of `Renderer.Component.ErrorBoundary`, takes the place of a page or
+  a details item, and nothing that of the sidebar icon, or of a menu item, which the extension has none of. The host
+  logs the error with the extension's name, the field and the component stack. A details item that failed renders
+  again when the host passes a new `object`, any other component when the host mounts it again.
+  - The boundary also catches what a callback such as `renderTableContents`, `getItems` or `customizeHeader` of
+    `KubeObjectListLayout` throws: the host calls it while it renders a component inside the extension's page.
+  - An error in an event handler or in asynchronous code, such as the load of a store, does not reach a boundary and
+    stays the extension's to handle.
+  - On a release before 2.2 the same error replaces the host's nearest boundary, the main area of the cluster for a
+    page and the whole cluster view for a details item, so `engines.freelens` does not admit one (`^2.2.0`).
 - The Node details item is registered with `Renderer.K8sApi.detailsFor(Renderer.K8sApi.Node, { Details })`, which takes
   `kind` and `apiVersions` from the class and types the props of `Details` from it. Its props are
   `Renderer.Component.KubeObjectDetailsProps<Renderer.K8sApi.Node>`. The host renders it for every node, after its own
@@ -616,18 +615,12 @@ mechanism; this is the list to check a change against.
   them, or a method the host calls from its own derivations (`getItems` and
   `customizeHeader` of `KubeObjectListLayout`), throws
   `[mobx-react] Cannot read "X.props" in a reactive context` when the page
-  renders, and the host shows its "App crash" page. The type check, the build
-  and unit tests in a Node environment pass. Read the values in `render()` and
-  hand them to the callback, or make the component a function component
+  renders, and the host shows its error view in place of the page. The type
+  check, the build and unit tests in a Node environment pass. Read the values
+  in `render()` and hand them to the callback, or make the component a
+  function component
   ("MobX 7 and mobx-react 10 (standard decorators only)" in Freelens's
   `migrating-from-v1.md`).
-- **Every page, details item and menu item inside an error boundary.** A
-  `try`/`catch` around the call of a component catches only what the call
-  throws, not what a child throws when React renders it. Such an error replaces
-  the main area with the host's error, or, from a details item, the whole
-  cluster view with the host's crash page. Map `clusterPages`,
-  `kubeObjectDetailItems` (and `kubeObjectMenuItems`) through their wrappers in
-  `error-boundary.tsx` ("Renderer Components").
 - **A cluster page gets the extension from its registration.** The host passes
   `params` only. The type check rejects a page that requires another prop, but
   not one that declares it optional ("Renderer Components").
@@ -913,7 +906,7 @@ import. The stub covers only what the tests use, at runtime only; the type
 check still uses the real declaration. So a test that reaches a member the stub
 lacks compiles and fails on `undefined`: add the member to the stub, as small as
 the test needs. Here it has, besides the template's `LensExtensionKubeObject`,
-`KubeApi`, `KubeObjectStore` and `Common.logger`, the drawer components
+`KubeApi` and `KubeObjectStore`, the drawer components
 `DrawerItem`, `DrawerItemLabels` and `DrawerTitle`, `Badge` with its class, `BadgeBoolean` with
 `getBooleanText` and `getBooleanClass` (a class named after the value), `Icon`,
 `WithTooltip`, `KubeObjectAge` and `LocaleDate` as plain elements, `KubeObjectListLayout` as
@@ -1063,7 +1056,7 @@ extension. They attach to it with Playwright's `chromium.connectOverCDP` on the
 port that script opens (see "Checking the Extension in Freelens"), so they need
 no package of Freelens and no file of its checkout. `playwright` is a
 devDependency at the version of Freelens's catalog. The workflow builds the
-extension, checks out Freelens at each release tag of its matrix (`v2.1.0`),
+extension, checks out Freelens at each release tag of its matrix (`v2.2.0`),
 starts `pnpm dev` there in the background under `xvfb-run`, with its output in a
 file and a fresh profile in `FREELENS_INTEGRATION_TESTING_DIR`, which it seeds
 with a kubeconfig sync of the kind cluster alone, and runs
@@ -1084,7 +1077,7 @@ by either process:
   of a row (`expectListRow`), and the details of that row's object. Then the
   details of the kind cluster's own node, which Karpenter does not manage. Each tab checks texts
   that only the variant's fixtures produce, the reason named in a comment, and
-  that the error boundary rendered no error page. The Overview is the first view, because it
+  that the host's error boundary rendered no error view (`.ErrorBoundary`). The Overview is the first view, because it
   is the one that loads the stores, and shows nothing when an effect breaks
   under `React.StrictMode`.
 
@@ -1152,7 +1145,12 @@ reports what the production build does not, such as a text node inside a
 `<colgroup>`.
 
 The code the sessions share is in `integration/__tests__/extension-helpers.ts`.
-Its name does not match `*.tests.ts`, so Vitest does not collect it.
+Its name does not match `*.tests.ts`, so Vitest does not collect it. The
+Extensions page lists the installed extensions as cards, and the helpers take
+the extension's card by its test ids and its title: the package name, or, once
+the marketplace, which lists this extension, has loaded, the display name
+"Karpenter" with the package name in the `title` attribute. This differs from
+the template, whose extension the marketplace does not list.
 `integration/tsconfig.json` compiles the directory with Node and the DOM,
 because the callbacks of `page.evaluate` run in the page, and with the types
 of `@freelensapp/extensions`, which declare `globalThis.FreelensExtensionApi`.
@@ -1368,9 +1366,8 @@ The API server drops events an hour after they are created; apply
    `dist/`.
 2. On the Extensions page, enter the checkout's directory and press
    "Install". Freelens then asks whether to load the extension in place;
-   confirm that too. The table lists the extension as enabled, with
-   "development" in the version column and `Loaded from <directory>` in its
-   title.
+   confirm that too. The card of the extension shows it as enabled, with
+   the directory as its source in the collapsed details.
 3. A rebuild, by `pnpm build` or by `pnpm dev` of the extension, reloads it
    once in the root frame and once in each cluster frame. `pnpm dev` rewrites
    only the entry whose sources changed, and the host waits up to 5 seconds

@@ -158,12 +158,3 @@ export const Renderer = {
     showDetails: vi.fn(),
   },
 };
-
-export const Common = {
-  logger: {
-    debug: vi.fn(),
-    info: vi.fn(),
-    warn: vi.fn(),
-    error: vi.fn(),
-  },
-};
