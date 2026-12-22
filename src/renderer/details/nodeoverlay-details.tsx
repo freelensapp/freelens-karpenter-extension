@@ -3,6 +3,8 @@ import { observer } from "mobx-react";
 import { NodeOverlay } from "../api/nodeoverlay/nodeoverlay-v1alpha1";
 import { Badges } from "../components/shared/Badges";
 import { DetailsLink } from "../components/shared/DetailsLink";
+import { LoadErrors } from "../components/shared/LoadErrors";
+import { nodePoolSource } from "../data/load-error-sources";
 import { getNodePoolStore } from "../data/stores";
 import { useSubscribedStores } from "../data/use-subscribed-stores";
 import { nodePoolSelfLink } from "../utils/kube-helpers";
@@ -57,16 +59,15 @@ export const NodeOverlayDetails = observer(
             <DrawerTitle>Node Pools</DrawerTitle>
             {/* A rejected overlay applies to no instance type: the NodePools it matches, said so. */}
             <DrawerItem name={rejected ? "Matches (not applied)" : "Applies To"}>
-              {nodePools.length === 0
-                ? "None"
-                : nodePools.map((name, index) => (
-                    <span key={name}>
-                      {index > 0 && ", "}
-                      <DetailsLink selfLink={nodePoolSelfLink(name)} title={`Open Node Pool ${name}`}>
-                        {name}
-                      </DetailsLink>
-                    </span>
-                  ))}
+              {nodePools.map((name, index) => (
+                <span key={name}>
+                  {index > 0 && ", "}
+                  <DetailsLink selfLink={nodePoolSelfLink(name)} title={`Open Node Pool ${name}`}>
+                    {name}
+                  </DetailsLink>
+                </span>
+              ))}
+              <LoadErrors sources={[nodePoolSource()]}>{nodePools.length === 0 && "None"}</LoadErrors>
             </DrawerItem>
           </>
         )}

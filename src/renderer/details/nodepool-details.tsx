@@ -3,10 +3,13 @@ import { observer } from "mobx-react";
 import { NodePool } from "../api/nodepool/nodepool-v1";
 import { Badges } from "../components/shared/Badges";
 import { DetailsLink } from "../components/shared/DetailsLink";
+import { LoadErrors } from "../components/shared/LoadErrors";
+import { nodeClaimSource, nodeOverlaySource } from "../data/load-error-sources";
 import { detectProvider, nodeClassSelfLink } from "../data/nodeclass";
 import { getNodeClaimStore, getNodeOverlayStore } from "../data/stores";
 import { useSubscribedStores } from "../data/use-subscribed-stores";
 import { nodeClaimSelfLink, nodeOverlaySelfLink, nodeSelfLink } from "../utils/kube-helpers";
+import { hasLoadErrors } from "../utils/load-errors";
 import { formatBudget, formatRequirement, formatTaint, notTrueReason, resourceRows } from "./karpenter-v1";
 import { nodeClaimsOfNodePool, overlaysOfNodePool, rejectedOverlaysOfNodePool } from "./nodepool-relations";
 
@@ -99,48 +102,50 @@ export const NodePoolDetails = observer(({ object: nodePool }: Renderer.Componen
       <Badges name="Budgets" texts={(disruption?.budgets ?? []).map(formatBudget)} />
 
       <DrawerTitle>Node Claims</DrawerTitle>
-      {nodeClaims.length === 0 ? (
-        <DrawerItem name="Node Claims">None</DrawerItem>
-      ) : (
-        nodeClaims.map((nodeClaim) => (
-          <DrawerItem key={nodeClaim.getName()} name={nodeClaim.status?.nodeName ? "Node" : "Pending"}>
-            <DetailsLink
-              selfLink={nodeClaimSelfLink(nodeClaim.getName())}
-              title={`Open Node Claim ${nodeClaim.getName()}`}
-            >
-              {nodeClaim.getName()}
-            </DetailsLink>
-            {nodeClaim.status?.nodeName && (
-              <>
-                {" ("}
-                <DetailsLink
-                  selfLink={nodeSelfLink(nodeClaim.status.nodeName)}
-                  title={`Open Node ${nodeClaim.status.nodeName}`}
-                >
-                  {nodeClaim.status.nodeName}
-                </DetailsLink>
-                {")"}
-              </>
-            )}
-          </DrawerItem>
-        ))
+      {(nodeClaims.length === 0 || hasLoadErrors(nodeClaimStore)) && (
+        <DrawerItem name="Node Claims">
+          <LoadErrors sources={[nodeClaimSource()]}>None</LoadErrors>
+        </DrawerItem>
       )}
+      {nodeClaims.map((nodeClaim) => (
+        <DrawerItem key={nodeClaim.getName()} name={nodeClaim.status?.nodeName ? "Node" : "Pending"}>
+          <DetailsLink
+            selfLink={nodeClaimSelfLink(nodeClaim.getName())}
+            title={`Open Node Claim ${nodeClaim.getName()}`}
+          >
+            {nodeClaim.getName()}
+          </DetailsLink>
+          {nodeClaim.status?.nodeName && (
+            <>
+              {" ("}
+              <DetailsLink
+                selfLink={nodeSelfLink(nodeClaim.status.nodeName)}
+                title={`Open Node ${nodeClaim.status.nodeName}`}
+              >
+                {nodeClaim.status.nodeName}
+              </DetailsLink>
+              {")"}
+            </>
+          )}
+        </DrawerItem>
+      ))}
 
       {nodeOverlayStore && (
         <>
           <DrawerTitle>Node Overlays</DrawerTitle>
-          {overlays.length === 0 ? (
-            <DrawerItem name="Node Overlays">None applies</DrawerItem>
-          ) : (
-            overlays.map((overlay) => (
-              <DrawerItem key={overlay.name} name={`Weight ${overlay.weight}`}>
-                <DetailsLink selfLink={nodeOverlaySelfLink(overlay.name)} title={`Open Node Overlay ${overlay.name}`}>
-                  {overlay.name}
-                </DetailsLink>
-                {overlay.changes ? ` (${overlay.changes})` : ""}
-              </DrawerItem>
-            ))
+          {(overlays.length === 0 || hasLoadErrors(nodeOverlayStore)) && (
+            <DrawerItem name="Node Overlays">
+              <LoadErrors sources={[nodeOverlaySource()]}>None applies</LoadErrors>
+            </DrawerItem>
           )}
+          {overlays.map((overlay) => (
+            <DrawerItem key={overlay.name} name={`Weight ${overlay.weight}`}>
+              <DetailsLink selfLink={nodeOverlaySelfLink(overlay.name)} title={`Open Node Overlay ${overlay.name}`}>
+                {overlay.name}
+              </DetailsLink>
+              {overlay.changes ? ` (${overlay.changes})` : ""}
+            </DrawerItem>
+          ))}
           {rejectedOverlays.map((overlay) => (
             <DrawerItem key={overlay.name} name="Not Applied">
               <DetailsLink selfLink={nodeOverlaySelfLink(overlay.name)} title={`Open Node Overlay ${overlay.name}`}>

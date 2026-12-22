@@ -14,14 +14,15 @@ import {
 export type DashboardData =
   | { status: "loading" }
   | { status: "not-installed" }
+  /** The CRDs could not be listed, so it is not known whether Karpenter is installed. */
+  | { status: "not-readable" }
   /** `version` is empty while the controller version is still loading. */
   | { status: "ready"; version: string };
 
 interface Loaded {
   /** The API bases of the stores the load had. */
   storesKey: string;
-  /** The controller version, or `null` when Karpenter is not installed. */
-  version: string | null;
+  data: DashboardData;
 }
 
 // What the last load of this cluster frame found. The host's stores keep their objects while the page is not shown,
@@ -56,32 +57,33 @@ export function useKarpenterDashboardData(): DashboardData {
 
   useEffect(() => {
     const controller = new AbortController();
-    let data: KarpenterData | null = null;
+    let loadedData: KarpenterData | undefined;
 
-    const done = (version: string | null) => {
+    const done = (data: DashboardData) => {
       if (controller.signal.aborted) return;
-      lastLoaded = { storesKey, version };
+      lastLoaded = { storesKey, data };
       setLoaded(lastLoaded);
     };
 
     // Ready once the stores are loaded; shown again, the version the last load found stays until the new one.
     loadKarpenterData(controller.signal, () => {
-      if (lastLoaded?.storesKey !== storesKey || !lastLoaded.version) done("");
+      if (lastLoaded?.storesKey !== storesKey || lastLoaded.data.status !== "ready") {
+        done({ status: "ready", version: "" });
+      }
     })
       .then((result) => {
-        data = result;
-        done(result?.version ?? null);
+        if (typeof result === "string") return done({ status: result });
+        loadedData = result;
+        done({ status: "ready", version: result.version });
       })
-      .catch(() => done(null));
+      .catch(() => done({ status: "not-readable" }));
 
     return () => {
       controller.abort();
-      data?.dispose();
+      loadedData?.dispose();
     };
   }, [storesKey]);
 
   const current = [loaded, lastLoaded].find((candidate) => candidate?.storesKey === storesKey);
-  if (!current) return { status: "loading" };
-  if (current.version === null) return { status: "not-installed" };
-  return { status: "ready", version: current.version };
+  return current?.data ?? { status: "loading" };
 }

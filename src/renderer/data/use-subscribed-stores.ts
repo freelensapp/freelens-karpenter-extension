@@ -3,12 +3,15 @@ import { loadAndSubscribe } from "./load";
 
 import type { Renderer } from "@freelensapp/extensions";
 
-type Store = Pick<Renderer.K8sApi.KubeObjectStore<Renderer.K8sApi.KubeObject>, "loadAll" | "subscribe" | "isLoaded"> & {
+type Store = Pick<
+  Renderer.K8sApi.KubeObjectStore<Renderer.K8sApi.KubeObject>,
+  "loadAll" | "subscribe" | "isLoaded" | "isLoading" | "loadErrors"
+> & {
   api: { apiBase: string };
 };
 
 /**
- * Loads the stores a view reads, unless they are loaded already, and subscribes to them while the view is shown.
+ * Loads the stores a view reads, unless their last load succeeded, and subscribes to them while the view is shown.
  * Details open over any page, also one that has not loaded the stores of the objects they relate to.
  *
  * The effect creates its abort controller and its subscriptions itself, so that its cleanup releases only its own:
@@ -24,11 +27,7 @@ export function useSubscribedStores(stores: (Store | undefined)[]): void {
     const disposers: (() => void)[] = [];
 
     for (const store of stores) {
-      if (!store) continue;
-      const subscribed = store.isLoaded
-        ? Promise.resolve(store.subscribe())
-        : loadAndSubscribe(store, controller.signal);
-      void subscribed.then((dispose) => {
+      void loadAndSubscribe(store, controller.signal).then((dispose) => {
         if (!dispose) return;
         if (controller.signal.aborted) dispose();
         else disposers.push(dispose);

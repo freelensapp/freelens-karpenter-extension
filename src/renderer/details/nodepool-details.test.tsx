@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
 
 import { Renderer } from "@freelensapp/extensions";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { runInAction } from "mobx";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { hostStore, loadError } from "../../../test/host-store";
 import { NodeClaim } from "../api/nodeclaim/nodeclaim-v1";
 import { NodeOverlay } from "../api/nodeoverlay/nodeoverlay-v1alpha1";
 import { NodePool } from "../api/nodepool/nodepool-v1";
@@ -66,9 +68,12 @@ const overlay = new NodeOverlay({
   spec: { requirements: [{ key: "team", operator: "In", values: ["ml"] }], price: "1.5", weight: 5 },
 });
 
+const nodeClaimStore = hostStore("/apis/karpenter.sh/v1/nodeclaims", [claim]);
+const nodeOverlayStore = hostStore("/apis/karpenter.sh/v1alpha1/nodeoverlays", [overlay]);
+
 vi.mock("../data/stores", () => ({
-  getNodeClaimStore: () => ({ items: [claim], api: { apiBase: "/apis/karpenter.sh/v1/nodeclaims" } }),
-  getNodeOverlayStore: () => ({ items: [overlay], api: { apiBase: "/apis/karpenter.sh/v1alpha1/nodeoverlays" } }),
+  getNodeClaimStore: () => nodeClaimStore,
+  getNodeOverlayStore: () => nodeOverlayStore,
   getEC2NodeClassStore: () => ({ api: { apiBase: "/apis/karpenter.k8s.aws/v1/ec2nodeclasses" } }),
   getAKSNodeClassStore: () => undefined,
   getGCENodeClassStore: () => undefined,
@@ -78,6 +83,10 @@ vi.mock("../data/use-subscribed-stores", () => ({ useSubscribedStores: vi.fn() }
 
 afterEach(() => {
   cleanup();
+  runInAction(() => {
+    Object.assign(nodeClaimStore, { items: [claim], loadErrors: [] });
+    Object.assign(nodeOverlayStore, { items: [overlay], loadErrors: [] });
+  });
   vi.clearAllMocks();
 });
 
@@ -138,5 +147,33 @@ describe("NodePoolDetails", () => {
       "/apis/karpenter.sh/v1/nodeclaims",
       "/apis/karpenter.sh/v1alpha1/nodeoverlays",
     ]);
+  });
+
+  it("tells NodeClaims and NodeOverlays that could not be read from none", () => {
+    runInAction(() => {
+      nodeClaimStore.items = [];
+      nodeOverlayStore.items = [];
+    });
+    render(<NodePoolDetails object={gpu} />);
+    expect(screen.getByText("None")).toBeTruthy();
+    expect(screen.getByText("None applies")).toBeTruthy();
+
+    act(() =>
+      runInAction(() => {
+        nodeClaimStore.loadErrors = [loadError(403)];
+        nodeOverlayStore.loadErrors = [loadError()];
+      }),
+    );
+    expect(screen.queryByText(/^None/)).toBeNull();
+    expect(screen.getByText("Could not read Node Claims: access denied (403).")).toBeTruthy();
+    expect(screen.getByText("Could not read Node Overlays: Failed to fetch.")).toBeTruthy();
+  });
+
+  it("says so next to the NodeClaims it has when they could not be read again", () => {
+    runInAction(() => (nodeClaimStore.loadErrors = [loadError(503)]));
+    render(<NodePoolDetails object={gpu} />);
+
+    expect(screen.getByText("gpu-x1")).toBeTruthy();
+    expect(screen.getByText("Could not read some Node Claims: service unavailable (503).")).toBeTruthy();
   });
 });

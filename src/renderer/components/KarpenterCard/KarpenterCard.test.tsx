@@ -1,15 +1,19 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { runInAction } from "mobx";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { hostStore, loadError } from "../../../../test/host-store";
 import { NodePool } from "../../api/nodepool/nodepool-v1";
 import { KarpenterCard, NodesList } from "./KarpenterCard";
 
 import type { Node } from "../../utils/kube-helpers";
 
+const eventStore = hostStore<object>("/api/v1/events");
+
 // No event in the store, no pod, no NodeOverlay.
 vi.mock("../../data/stores", () => ({
-  getKarpenterEventStore: () => ({ items: [], isLoaded: true, loadAll: vi.fn(async () => undefined) }),
+  getKarpenterEventStore: () => eventStore,
   getNodeOverlayStore: () => undefined,
   getPodStore: () => ({ items: [] }),
   karpenterEventNamespaces: ["default"],
@@ -45,6 +49,10 @@ const node = {
 
 afterEach(cleanup);
 
+beforeEach(() => {
+  runInAction(() => Object.assign(eventStore, { items: [], isLoaded: true, isLoading: false, loadErrors: [] }));
+});
+
 describe("KarpenterCard", () => {
   it("says that the NodePool has no events, with a refresh and without the debug table", () => {
     render(<KarpenterCard nodePool={nodePool} nodes={[node]} />);
@@ -54,6 +62,30 @@ describe("KarpenterCard", () => {
     expect(screen.getByText(/No events found for/)).toBeTruthy();
     expect(screen.getByRole("button", { name: /Refresh/ })).toBeTruthy();
     expect(screen.queryByText(/debug/i)).toBeNull();
+  });
+
+  it("tells events that could not be read from none, and from events that are still loading", () => {
+    render(<KarpenterCard nodePool={nodePool} nodes={[node]} />);
+    fireEvent.click(screen.getByTitle("Toggle scaling event history"));
+
+    act(() => runInAction(() => (eventStore.loadErrors = [loadError(403), loadError(403)])));
+    expect(screen.getByText("Could not read Events: access denied (403).")).toBeTruthy();
+    expect(screen.queryByText(/No events found/)).toBeNull();
+    expect(screen.getByRole("button", { name: /Refresh/ })).toBeTruthy();
+
+    // A load that starts clears the errors, and the store stays loaded.
+    act(() => runInAction(() => Object.assign(eventStore, { loadErrors: [], isLoading: true })));
+    expect(screen.getByText(/Loading events/)).toBeTruthy();
+  });
+
+  it("says so above the events of the namespaces that could be read", () => {
+    const event = { metadata: { uid: "e" }, reason: "Drifted", involvedObject: { kind: "NodePool", name: "general" } };
+    runInAction(() => Object.assign(eventStore, { items: [event], loadErrors: [loadError(403)] }));
+    render(<KarpenterCard nodePool={nodePool} nodes={[node]} />);
+    fireEvent.click(screen.getByTitle("Toggle scaling event history"));
+
+    expect(screen.getByText("Drifted")).toBeTruthy();
+    expect(screen.getByText("Could not read some Events: access denied (403).")).toBeTruthy();
   });
 
   it("shows the kubelet version and the usage of each node against its allocatable", () => {

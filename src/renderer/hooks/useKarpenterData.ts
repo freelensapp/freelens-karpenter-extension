@@ -14,7 +14,10 @@ import { buildPodCountMap, getInstanceType } from "../utils/kube-helpers";
 
 type Node = Renderer.K8sApi.Node;
 
-/** Loads the Karpenter events again; the store is subscribed, so this is only needed after a failure. */
+/**
+ * Loads the Karpenter events again; the store is subscribed, so this is only needed after a failure. The callback is
+ * there to load the namespaces that can be read: the card shows the errors from the store's `loadErrors`.
+ */
 function reloadEvents() {
   getKarpenterEventStore()
     .loadAll({ namespaces: karpenterEventNamespaces, onLoadFailure: () => undefined })
@@ -62,6 +65,7 @@ export function useKarpenterCardData(nodes: Node[]): KarpenterCardData {
 
 export interface PoolEventsData {
   allMatchedEvents: KarpenterEvent[];
+  /** True while the events load and there is none to show; a load that failed is over, and in `loadErrors`. */
   isLoading: boolean;
   refresh: () => void;
 }
@@ -78,7 +82,8 @@ export function usePoolEvents(poolName: string, nodeNameSet: Set<string>, claimN
 
   return {
     allMatchedEvents,
-    isLoading: !store.isLoaded && allMatchedEvents.length === 0,
+    // `isLoaded` alone does not tell: it stays `true` while a store whose load failed loads again.
+    isLoading: (store.isLoading || !store.isLoaded) && allMatchedEvents.length === 0,
     refresh,
   };
 }

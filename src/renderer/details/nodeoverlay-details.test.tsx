@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
 
 import { Renderer } from "@freelensapp/extensions";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { runInAction } from "mobx";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { hostStore, loadError } from "../../../test/host-store";
 import { NodeOverlay } from "../api/nodeoverlay/nodeoverlay-v1alpha1";
 import { NodePool } from "../api/nodepool/nodepool-v1";
 import { useSubscribedStores } from "../data/use-subscribed-stores";
@@ -81,14 +83,17 @@ const conflicting = new NodeOverlay({
   },
 });
 
+const nodePoolStore = hostStore("/apis/karpenter.sh/v1/nodepools", [gpu, general]);
+
 vi.mock("../data/stores", () => ({
-  getNodePoolStore: () => ({ items: [gpu, general], api: { apiBase: "/apis/karpenter.sh/v1/nodepools" } }),
+  getNodePoolStore: () => nodePoolStore,
 }));
 
 vi.mock("../data/use-subscribed-stores", () => ({ useSubscribedStores: vi.fn() }));
 
 afterEach(() => {
   cleanup();
+  runInAction(() => Object.assign(nodePoolStore, { items: [gpu, general], loadErrors: [] }));
   vi.clearAllMocks();
 });
 
@@ -140,5 +145,15 @@ describe("NodeOverlayDetails", () => {
 
     const [stores] = vi.mocked(useSubscribedStores).mock.calls[0] ?? [];
     expect(stores?.map((store) => store?.api.apiBase)).toEqual(["/apis/karpenter.sh/v1/nodepools"]);
+  });
+
+  it("tells NodePools that could not be read from none that it applies to", () => {
+    runInAction(() => (nodePoolStore.items = []));
+    render(<NodeOverlayDetails object={spotDiscount} />);
+    expect(screen.getByText("None")).toBeTruthy();
+
+    act(() => runInAction(() => (nodePoolStore.loadErrors = [loadError(403)])));
+    expect(screen.queryByText("None")).toBeNull();
+    expect(screen.getByText("Could not read Node Pools: access denied (403).")).toBeTruthy();
   });
 });

@@ -1,5 +1,10 @@
 import { observer } from "mobx-react";
 import React, { useState } from "react";
+import { AKSNodeClass } from "../../api/aksnodeclass/aksnodeclass-v1beta1";
+import { EC2NodeClass } from "../../api/ec2nodeclass/ec2nodeclass-v1";
+import { GCENodeClass } from "../../api/gcenodeclass/gcenodeclass-v1alpha1";
+import { NodeClass as EKSNodeClass } from "../../api/nodeclass/nodeclass-v1";
+import { nodePoolSource, nodeSource } from "../../data/load-error-sources";
 import { NODE_CLASS_KIND, openNodeClassDetail, servedNodeClassProviders } from "../../data/nodeclass";
 import {
   getAKSNodeClassStore,
@@ -10,6 +15,8 @@ import {
   getNodeStore,
 } from "../../data/stores";
 import { getNodeClassStatus, getNodePoolStatus, openNodePoolDetail } from "../../utils/kube-helpers";
+import { hasLoadErrors, type LoadErrorsSource } from "../../utils/load-errors";
+import { LoadErrors } from "../shared/LoadErrors";
 import { StatusBadge } from "../shared/StatusBadge";
 import {
   countNodesByPool,
@@ -108,7 +115,9 @@ const NodeClassCard = observer(({ nodeClass }: { nodeClass: NodeClass }) => {
       {expanded && (
         <div className={style.poolsContainer}>
           {associatedPools.length === 0 ? (
-            <div className={style.noPools}>No NodePools associated</div>
+            <div className={style.noPools}>
+              <LoadErrors sources={[nodePoolSource()]}>No NodePools associated</LoadErrors>
+            </div>
           ) : (
             <table className={style.poolsTable}>
               <colgroup>
@@ -171,6 +180,14 @@ export const NodeClassesTab: React.FC = observer(() => {
     ...(getAKSNodeClassStore()?.items ?? []),
     ...(getGCENodeClassStore()?.items ?? []),
   ];
+  const nodeClassSources: LoadErrorsSource[] = [
+    { kind: EC2NodeClass.crd.title, store: getEC2NodeClassStore() },
+    { kind: EKSNodeClass.crd.title, store: getEKSNodeClassStore() },
+    { kind: AKSNodeClass.crd.title, store: getAKSNodeClassStore() },
+    { kind: GCENodeClass.crd.title, store: getGCENodeClassStore() },
+  ];
+  // Without node classes of any provider that could be read, the line above says why there are none.
+  const notReadable = nodeClasses.length === 0 && nodeClassSources.some(({ store }) => hasLoadErrors(store));
   const [search, setSearch] = useState("");
 
   const filtered = search.trim()
@@ -196,9 +213,11 @@ export const NodeClassesTab: React.FC = observer(() => {
         />
       </div>
 
+      <LoadErrors sources={[...nodeClassSources, nodePoolSource(), nodeSource()]} />
+
       {/* Cards */}
       {filtered.length === 0 ? (
-        <div className={style.empty}>{emptyMessage}</div>
+        !notReadable && <div className={style.empty}>{emptyMessage}</div>
       ) : (
         <div className={style.cardList}>
           {filtered.map((nc) => (

@@ -22,6 +22,7 @@
 import { observer } from "mobx-react";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { COLOR } from "../../config/theme";
+import { eventSource, nodePoolSource, nodeSource } from "../../data/load-error-sources";
 import { getKarpenterEventStore, getNodePoolStore, getNodeStore } from "../../data/stores";
 import { useItems } from "../../data/use-items";
 import {
@@ -41,6 +42,7 @@ import {
   type TimelinePoint,
 } from "../../utils/karpenter-events";
 import { getNodeClaimName } from "../../utils/kube-helpers";
+import { LoadErrors } from "../shared/LoadErrors";
 import styles from "./scaling-decisions.module.scss";
 import { TimelineChart, type TimelineSeries } from "./timeline-chart";
 
@@ -443,6 +445,8 @@ export const ScalingDecisions: React.FC = observer(() => {
         Karpenter events grouped by reason, plotted over time. Click a bucket on the chart to highlight its events in
         the tables; hover a row to see when it happened.
       </p>
+
+      <LoadErrors sources={[eventSource(), nodePoolSource(), nodeSource()]} />
 
       {/* ── Filter row ─────────────────────────────────────────────────── */}
       <div className={styles.filterRow}>
