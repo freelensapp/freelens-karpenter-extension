@@ -70,11 +70,15 @@
 
 // ── NodeClass card ────────────────────────────────────────────────────────────
 
+// The panel is the host's `.Card`; this is its layout.
 .nodeClassCard {
-  border: 1px solid var(--borderColor, #2d2d2d);
-  border-radius: 8px;
   overflow: hidden;
-  background: var(--contentColor, #13161b);
+
+  // The host's `.Card` sets the padding too: a single class is as specific as `.Card`, and the later stylesheet would
+  // win. With both classes in the selector this wins in any order.
+  &:global(.Card) {
+    padding: 0; // the header reaches the edges
+  }
 }
 
 .nodeClassHeader {

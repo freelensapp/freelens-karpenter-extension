@@ -5,6 +5,7 @@ import { runInAction } from "mobx";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { hostStore, loadError } from "../../../../test/host-store";
 import { NodePool } from "../../api/nodepool/nodepool-v1";
+import { STATUS_BORDER_COLOR } from "../../config/theme";
 import { KarpenterCard, NodesList } from "./KarpenterCard";
 
 import type { Node } from "../../utils/kube-helpers";
@@ -54,6 +55,24 @@ beforeEach(() => {
 });
 
 describe("KarpenterCard", () => {
+  it.each([
+    ["True", "Ready"],
+    ["False", "NotReady"],
+    [undefined, "Unknown"],
+  ] as const)("is a panel of the host named by the NodePool, with its status when Ready is %s", (ready, status) => {
+    const conditions = ready ? [{ type: "Ready", status: ready }] : [];
+    const { container } = render(
+      <KarpenterCard nodePool={new NodePool({ ...nodePool, status: { conditions } } as never)} nodes={[node]} />,
+    );
+
+    const card = screen.getByRole("region", { name: "general" });
+    expect(card.classList.contains("Card")).toBe(true);
+    expect(container.querySelectorAll(".Card")).toHaveLength(1);
+    // The element around the panel has the status, and the color that the left border of the panel inherits.
+    expect(card.parentElement?.dataset.status).toBe(status);
+    expect(card.parentElement?.style.getPropertyValue("--nodePoolStatusColor")).toBe(STATUS_BORDER_COLOR[status]);
+  });
+
   it("says that the NodePool has no events, with a refresh and without the debug table", () => {
     render(<KarpenterCard nodePool={nodePool} nodes={[node]} />);
 

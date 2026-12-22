@@ -37,7 +37,7 @@ import style from "./karpentercard.module.scss";
 import type { ResourceList } from "../../api/types";
 
 const {
-  Component: { Icon, LineProgress },
+  Component: { Card, Icon, LineProgress },
 } = Renderer;
 
 type Node = Renderer.K8sApi.Node;
@@ -622,12 +622,13 @@ export const KarpenterCard = observer(function KarpenterCard({
   const resources = nodePool.status?.resources;
 
   return (
-    <>
-      <div
-        className={style.cardRoot}
-        data-status={poolStatus}
-        style={{ borderLeftColor: STATUS_BORDER_COLOR[poolStatus] }}
-      >
+    // The host's Card takes neither a `style` nor a `data-status`: this element, which draws nothing itself, has them,
+    // and the left border of the card inherits the colour.
+    <div
+      data-status={poolStatus}
+      style={{ "--nodePoolStatusColor": STATUS_BORDER_COLOR[poolStatus] } as React.CSSProperties}
+    >
+      <Card className={style.cardRoot} aria-label={poolName}>
         {/* Top row */}
         <div className={style.cardTopRow}>
           <div className={style.cardTopLeft}>
@@ -686,8 +687,8 @@ export const KarpenterCard = observer(function KarpenterCard({
             </>
           )}
         </div>
-      </div>
-    </>
+      </Card>
+    </div>
   );
 });
 

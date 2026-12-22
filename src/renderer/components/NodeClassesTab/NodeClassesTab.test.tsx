@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { runInAction } from "mobx";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { hostStore, loadError } from "../../../../test/host-store";
@@ -35,6 +35,18 @@ afterEach(() => {
 });
 
 describe("NodeClassesTab", () => {
+  it("shows a node class on a panel of the host named by it, which its header collapses", () => {
+    runInAction(() => (nodeClasses.items = [defaultClass]));
+    render(<NodeClassesTab />);
+
+    const card = screen.getByRole("region", { name: "default" });
+    expect(card.classList.contains("Card")).toBe(true);
+    expect(within(card).getByText("No NodePools associated")).toBeTruthy();
+
+    fireEvent.click(within(card).getByText("EC2NodeClass"));
+    expect(within(card).queryByText("No NodePools associated")).toBeNull();
+  });
+
   it("tells node classes that could not be read from none", () => {
     render(<NodeClassesTab />);
     expect(screen.getByText(/^No /)).toBeTruthy();
