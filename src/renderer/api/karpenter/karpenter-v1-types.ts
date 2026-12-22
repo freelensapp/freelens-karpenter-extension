@@ -37,7 +37,8 @@ export interface NodeClaimTemplate {
 
 export type ConsolidationPolicy = "WhenEmpty" | "WhenEmptyOrUnderutilized" | "Balanced";
 
-export type DisruptionReason = "Underutilized" | "Empty" | "Drifted" | "Unhealthy";
+/** The CRD of EKS Auto Mode has `NodeNotHealthy` in place of the `Unhealthy` of the other providers. */
+export type DisruptionReason = "Underutilized" | "Empty" | "Drifted" | "Unhealthy" | "NodeNotHealthy";
 
 export interface Budget {
   reasons?: DisruptionReason[];
