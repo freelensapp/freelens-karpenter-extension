@@ -13,9 +13,9 @@
 [Freelens](https://freelens.app) extension for [Karpenter](https://karpenter.sh/),
 the open source node autoscaler that launches and removes the nodes of a
 Kubernetes cluster to fit its pods. A visual interface to watch what Karpenter
-does to your nodes, on AWS, Azure and GCP: the extension reads the Karpenter
-objects, the nodes, the pods and the events of the cluster, and writes nothing
-to it.
+does to your nodes, on AWS, EKS Auto Mode included, Azure and GCP: the
+extension reads the Karpenter objects, the nodes, the pods and the events of
+the cluster, and writes nothing to it.
 
 [Video Demo](https://github.com/user-attachments/assets/c0fda200-c32e-4580-be34-59087b05343f)
 
@@ -33,9 +33,9 @@ to it.
 
 The extension adds **Karpenter** to the cluster sidebar, with its pages as
 entries: **Overview**, a dashboard with four tabs, **Node Claims**, **Node
-Pools**, **Node Overlays** and, on AWS, **EC2 Node Classes**, on Azure,
-**AKS Node Classes** or, on GCP, **GCE Node Classes** and **GCE Custom Machine
-Types**, the lists of the NodeClaims, the NodePools, the NodeOverlays, the node
+Pools**, **Node Overlays** and, on AWS, **EC2 Node Classes** or, with EKS Auto
+Mode, **EKS Node Classes**, on Azure, **AKS Node Classes** or, on GCP, **GCE
+Node Classes** and **GCE Custom Machine Types**, the lists of the NodeClaims, the NodePools, the NodeOverlays, the node
 classes and the custom machine types with their details. It also adds a Karpenter section to the details of a node. It follows the Freelens theme, light or dark, and
 updates while it is open, as Karpenter launches and removes nodes.
 
@@ -65,12 +65,15 @@ capacity type (spot or on-demand). A click on a node opens its details.
 
 ![Karpenter Node Classes](assets/screenshots/nodeclasses.png)
 
-Every EC2NodeClass (AWS), AKSNodeClass (Azure) and GCENodeClass (GCP) with
-its status and main settings (image family, role or service account,
-selectors, disks, subnet ranges, kubelet settings, OS disk), and the NodePools that use it,
+Every EC2NodeClass (AWS), NodeClass (EKS Auto Mode), AKSNodeClass (Azure) and
+GCENodeClass (GCP) with its status and main settings (image family, role or
+service account, selectors, disks, ephemeral storage, subnet ranges, kubelet
+settings, OS disk), and the NodePools that use it,
 with their nodes, usage, limits, consolidation and expiry. The tab reads only
 the node classes of the provider the cluster runs, so a GKE cluster shows
-nothing of AWS or Azure, and the reverse.
+nothing of AWS or Azure, and the reverse. An EKS cluster that is being migrated
+from self-hosted Karpenter to Auto Mode shows both its EC2NodeClasses and its
+NodeClasses.
 
 ### Scaling Decisions
 
@@ -149,6 +152,27 @@ and CPU options, detailed monitoring, kubelet settings, tags and context; its
 user data, collapsed; and the NodePools that use it, as links. Freelens shows
 its conditions and events with them.
 
+### EKS Node Classes
+
+The NodeClasses of EKS Auto Mode (`eks.amazonaws.com/v1`) with the columns of
+`kubectl get nodeclasses.eks.amazonaws.com -o wide`: Role, Ready and Age,
+sortable, searchable, and with the columns you choose. The entry is in the
+sidebar while the cluster serves these NodeClasses, which only EKS Auto Mode
+does.
+
+A click on a NodeClass, here, in the Node Classes tab, on a NodePool card or in
+the NodeClass column of the Node Pools and Node Claims pages, opens its
+details: why it is not ready or not validated; its role and its instance
+profile; the selector terms of its subnets, security groups, pod subnets, pod
+security groups, capacity reservations and placement group, each with why they
+did not resolve, and next to what they resolved to where the NodeClass says it;
+its ephemeral storage, tags and context; its network policy, SNAT policy,
+egress, proxy, network interfaces, connection tracking and CoreDNS settings;
+its FIPS and kernel lockdown settings and its certificate bundles, decoded and
+collapsed; its kubelet, eviction, sysctl and huge pages settings; and the
+NodePools that use it, as links. Freelens shows its conditions and events with
+them.
+
 ### AKS Node Classes
 
 The AKSNodeClasses with the columns of `kubectl get aksnodeclasses -o wide`:
@@ -207,8 +231,9 @@ memory and zones the provider resolved for it. Freelens shows its conditions
 and events with them.
 
 While the extension is enabled, NodePools, NodeClaims, NodeOverlays,
-EC2NodeClasses, AKSNodeClasses, GCENodeClasses and GCECustomMachineTypes are no
-longer listed under Custom Resources in the sidebar: each has its page here.
+EC2NodeClasses, NodeClasses of EKS Auto Mode, AKSNodeClasses, GCENodeClasses and
+GCECustomMachineTypes are no longer listed under Custom Resources in the
+sidebar: each has its page here.
 
 ### Node details
 
@@ -223,11 +248,15 @@ registered and initialized, and whether Karpenter is disrupting it or must not.
 - Freelens 2.1.0 or a later 2.x (extension API v2). Freelens 2.0 needs version
   2.4.0 of the extension, and Freelens 1.x a 1.x version, which is no longer
   maintained.
-- Karpenter v1 (`karpenter.sh/v1`), on AWS EKS, Azure AKS (node
+- Karpenter v1 (`karpenter.sh/v1`), on AWS EKS, self-hosted or as
+  [EKS Auto Mode](https://docs.aws.amazon.com/eks/latest/userguide/automode.html),
+  Azure AKS (node
   autoprovisioning) or Google GKE (the
   [GCP provider](https://github.com/cloudpilot-ai/karpenter-provider-gcp) of
   CloudPilot AI). The extension follows Karpenter 1.15, the AWS provider 1.15,
-  the Azure provider 1.14 and the GCP provider 0.7.
+  the Azure provider 1.14 and the GCP provider 0.7, and for EKS Auto Mode the
+  CRDs of a cluster of Kubernetes 1.37. AWS runs the Karpenter of EKS Auto Mode
+  outside the cluster, so its version is not shown, and it has no NodeOverlays.
 
 ## Supported APIs
 
@@ -237,6 +266,7 @@ registered and initialized, and whether Karpenter is disrupting it or must not.
 | `karpenter.sh`        | v1                | `NodeClaim`            | Overview, Topology, Scaling Decisions, Node Claims |
 | `karpenter.sh`        | v1alpha1          | `NodeOverlay`          | Overview (NodePool cards), Node Overlays           |
 | `karpenter.k8s.aws`   | v1                | `EC2NodeClass`         | Overview, Node Classes, EC2 Node Classes           |
+| `eks.amazonaws.com`   | v1                | `NodeClass`            | Overview, Node Classes, EKS Node Classes           |
 | `karpenter.azure.com` | v1beta1, v1alpha2 | `AKSNodeClass`         | Overview, Node Classes, AKS Node Classes           |
 | `karpenter.k8s.gcp`   | v1alpha1          | `GCENodeClass`         | Overview, Node Classes, GCE Node Classes           |
 | `karpenter.k8s.gcp`   | v1alpha1          | `GCECustomMachineType` | GCE Custom Machine Types                           |
@@ -371,7 +401,7 @@ Extension in Freelens" in [AGENTS.md](AGENTS.md).
 ### Karpenter objects on a kind cluster
 
 The fixtures of the integration tests give a [kind](https://kind.sigs.k8s.io/)
-cluster the CRDs and objects of one Karpenter variant, `aws`, `aks` or `gcp`, without
+cluster the CRDs and objects of one Karpenter variant, `aws`, `eks-auto`, `aks` or `gcp`, without
 a controller, so you can work on the extension without a cloud account:
 
 ```sh

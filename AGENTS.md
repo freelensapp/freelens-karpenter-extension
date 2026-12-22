@@ -10,8 +10,8 @@ This repository is the Freelens extension for [Karpenter](https://karpenter.sh/)
 It adds "Karpenter" to the cluster sidebar, with its pages as entries: the
 dashboard, "Overview", with four tabs (Overview, Topology, Node Classes,
 Scaling Decisions), and a list page with details for each Karpenter kind it
-models, "Node Claims", "Node Pools", "Node Overlays", "EC2 Node Classes", "AKS
-Node Classes", "GCE Node Classes" and "GCE Custom Machine Types". It also adds a Karpenter section to the
+models, "Node Claims", "Node Pools", "Node Overlays", "EC2 Node Classes", "EKS
+Node Classes", "AKS Node Classes", "GCE Node Classes" and "GCE Custom Machine Types". It also adds a Karpenter section to the
 host's Node details. It reads the Karpenter objects, the nodes, the pods and the events of the
 cluster, and writes nothing to it.
 
@@ -28,11 +28,13 @@ there, and is copied here.
 - **Kubernetes APIs**: `karpenter.sh/v1` (NodePool, NodeClaim) and
   `karpenter.sh/v1alpha1` (NodeOverlay) of kubernetes-sigs/karpenter,
   `karpenter.k8s.aws/v1` (EC2NodeClass) of aws/karpenter-provider-aws,
+  `eks.amazonaws.com/v1` (NodeClass) of EKS Auto Mode, whose sources are closed,
   `karpenter.azure.com/v1beta1` and `v1alpha2` (AKSNodeClass) of
   Azure/karpenter-provider-azure, `karpenter.k8s.gcp/v1alpha1`
   (GCENodeClass, GCECustomMachineType) of cloudpilot-ai/karpenter-provider-gcp;
   the types follow Karpenter 1.15.0, the AWS provider 1.15.0, the Azure
-  provider 1.14.5 and the GCP provider 0.8.0
+  provider 1.14.5, the GCP provider 0.8.0 and the CRD of an EKS Auto Mode
+  cluster (see "The CRDs of EKS Auto Mode")
 - **Toolchain**: Node.js 24.x, pnpm 12.x, yq 4.x and cosign 3.x (`mise.toml`
   with `mise.lock`; Node also in `.nvmrc`)
 - **Package manager**: pnpm 12.x (`packageManager`)
@@ -201,19 +203,22 @@ from the objects is in pure modules next to them, which the unit tests cover:
 `pages/nodepools/nodepool-columns.ts`, `pages/nodeclaims/nodeclaim-columns.ts`,
 `pages/nodeoverlays/nodeoverlay-columns.ts`,
 `pages/ec2nodeclasses/ec2nodeclass-columns.ts`,
+`pages/eksnodeclasses/eksnodeclass-columns.ts`,
 `pages/aksnodeclasses/aksnodeclass-columns.ts`,
 `pages/gcenodeclasses/gcenodeclass-columns.ts`,
 `pages/gcecustommachinetypes/gcecustommachinetype-columns.ts`,
 `details/node-karpenter.ts`, `details/karpenter-v1.ts`, `details/fields.ts`,
 `details/nodepool-relations.ts`, `details/nodeclaim-status.ts`,
 `details/nodeoverlay-relations.ts`, `details/ec2nodeclass-fields.ts`,
+`details/eksnodeclass-fields.ts`,
 `details/aksnodeclass-fields.ts`, `details/gcenodeclass-fields.ts` and
 `details/gcecustommachinetype-fields.ts`. Keep it that way: logic that needs the host
 or a store goes into `data/`, logic on objects into a pure module with a test,
 and the component only renders.
 
 Every kind the extension models (NodePool, NodeClaim, NodeOverlay,
-EC2NodeClass, AKSNodeClass, GCENodeClass, GCECustomMachineType) has an entry
+EC2NodeClass, NodeClass of EKS Auto Mode, AKSNodeClass, GCENodeClass,
+GCECustomMachineType) has an entry
 under "Karpenter" in the sidebar, a list page and details; see "Pages and
 Details of a Kind". No field of another kind refers to a GCECustomMachineType,
 so nothing links to it; it opens from its own page. A
@@ -233,14 +238,19 @@ Claims page, and the NodeClass column with `nodeClassPage` of
   `data/stores.ts` reaches them through `getServedStore(...)`, which tries the
   versions of a kind newest first and returns `undefined` when none is served
   (`getNodePoolStore()`, `getNodeClaimStore()`, `getNodeOverlayStore()`,
-  `getEC2NodeClassStore()`, `getAKSNodeClassStore()`,
+  `getEC2NodeClassStore()`, `getEKSNodeClassStore()`, `getAKSNodeClassStore()`,
   `getGCENodeClassStore()`, `getGCECustomMachineTypeStore()`). Only one version of a kind is used, so no object
   is counted twice. AKSNodeClass has two models, `v1beta1` and `v1alpha2`: the
   Azure provider serves only `v1beta1` since 1.14.3, and 1.14.2 and older
   serve both. The extension keeps `v1alpha2` for those, with one page and one
   details component for both.
 - **The provider of the cluster**: a cluster runs the Karpenter of one cloud,
-  and serves the node class of that provider only.
+  and serves the node class of that provider only. The exception is an EKS
+  cluster that is being migrated from self-hosted Karpenter to EKS Auto Mode,
+  which serves `EC2NodeClass` and `NodeClass`, also with the same object names.
+  `detectProvider()` tells the provider of a `nodeClassRef` by its exact API
+  group, as `eks.amazonaws.com` also contains `aws`, and as the kind `NodeClass`
+  is not enough: any provider can name its own so.
   `servedNodeClassProviders()` of `data/nodeclass.ts` lists the providers
   whose node class store is served; what the page shows of a provider (the
   empty state of the Node Classes tab, the kind of a NodePool card without
@@ -294,7 +304,7 @@ has no page for.
 A model is a subclass of `Renderer.K8sApi.LensExtensionKubeObject`, one file
 per kind and API version, `src/renderer/api/<kind>/<kind>-<version>.ts`:
 `nodepool-v1.ts`, `nodeclaim-v1.ts`, `nodeoverlay-v1alpha1.ts`,
-`ec2nodeclass-v1.ts`, `aksnodeclass-v1beta1.ts`, `aksnodeclass-v1alpha2.ts`,
+`ec2nodeclass-v1.ts`, `nodeclass-v1.ts`, `aksnodeclass-v1beta1.ts`, `aksnodeclass-v1alpha2.ts`,
 `gcenodeclass-v1alpha1.ts` and `gcecustommachinetype-v1alpha1.ts`.
 Their spec and status types are in `*-types.ts` next to them; NodePool and
 NodeClaim share `api/karpenter/karpenter-v1-types.ts`.
@@ -376,7 +386,10 @@ A new kind, or a new version of a kind, takes:
    and not from memory. Karpenter and its providers are written with
    kubebuilder, so the types follow their Go types (`pkg/apis/<version>/` of
    each repository), with the optional fields of the generated CRD
-   (`pkg/apis/crds/`, or `charts/karpenter/crds/` of the GCP provider):
+   (`pkg/apis/crds/`, or `charts/karpenter/crds/` of the GCP provider). For
+   `NodeClass` of EKS Auto Mode there are no sources, so its types follow the
+   CRD of the fixtures (`integration/fixtures/eks-auto/crds/`), with a structure
+   named after its field:
    - Every Go struct has a TypeScript interface of the same name, with the
      same fields under their `json` names.
    - A field is optional when the CRD does not require it. `controller-gen`
@@ -416,8 +429,8 @@ every variant.
 ### Pages and Details of a Kind
 
 A kind gets its page and its details together, built from the parts the
-kinds share, as Node Pools, Node Claims, Node Overlays, EC2 Node Classes, AKS
-Node Classes, GCE Node Classes and GCE Custom Machine Types have them:
+kinds share, as Node Pools, Node Claims, Node Overlays, EC2 Node Classes, EKS
+Node Classes, AKS Node Classes, GCE Node Classes and GCE Custom Machine Types have them:
 
 1. **The title**: `crd.title` of each of its models, with their tests.
 2. **The sidebar entry**: a `clusterPageMenus` entry under `parentId:
@@ -491,7 +504,8 @@ Node Classes, GCE Node Classes and GCE Custom Machine Types have them:
    it should be gets a line of its own with its reason and message, which the
    host shows only in a tooltip ("Not Ready", "Not Validated" of a
    NodeOverlay, the condition of each selector of an EC2NodeClass, such as
-   `SubnetsReady`, next to its terms and what they resolved to, the condition
+   `SubnetsReady`, next to its terms and what they resolved to, which the
+   NodeClass of EKS Auto Mode shares (`details/selector-section.tsx`), the condition
    of each section of an AKSNodeClass, such as `LocalDNSReady`, and
    `ImagesReady` of a GCENodeClass next to its image selector terms). The
    stores of the objects around it are loaded with `useSubscribedStores`.
@@ -534,7 +548,7 @@ Node Classes, GCE Node Classes and GCE Custom Machine Types have them:
   sections, so it renders nothing for a node Karpenter does not manage.
 - The pages are entries under "Karpenter" in the sidebar, which has no page of its own. The host renders a page whose
   entry has a parent inside a tab layout with a tab for each entry of the parent ("Overview", "Node Claims", "Node
-  Pools", "Node Overlays", and "EC2 Node Classes", "AKS Node Classes" or "GCE Node Classes" with "GCE Custom Machine
+  Pools", "Node Overlays", and "EC2 Node Classes", "EKS Node Classes", "AKS Node Classes" or "GCE Node Classes" with "GCE Custom Machine
   Types"), above the page; the
   dashboard has its own tabs below them.
 - The host renders a cluster page with `params` only. The page gets the extension from the registration
@@ -1061,8 +1075,8 @@ by either process:
 
 - `extensions.tests.ts` uninstalls whatever installation of the extension the
   app has and installs this checkout in place. It needs no cluster.
-- `karpenter-aws.tests.ts`, `karpenter-aks.tests.ts` and
-  `karpenter-gcp.tests.ts` are one session per
+- `karpenter-aws.tests.ts`, `karpenter-eks-auto.tests.ts`,
+  `karpenter-aks.tests.ts` and `karpenter-gcp.tests.ts` are one session per
   Karpenter variant. Each opens every tab of the dashboard, the details that
   the links of a card open, which must stay open: a click that the drawer
   takes for one outside itself would close them. Then the page of each kind
@@ -1089,12 +1103,12 @@ fixtures are in `integration/fixtures/<variant>/`:
   Karpenter's events. There are no nodes and no pods: without a kubelet a node
   turns NotReady, and pods on it stay Pending. Without a node, the Overview
   folds a NodePool into "+N empty"; a NodeClaim still waiting for its node
-  (`general-pend1`, `azure-pend1`, `gke-pend1`) gives its NodePool a card. The
+  (`general-pend1`, `general-purpose-pend1`, `azure-pend1`, `gke-pend1`) gives its NodePool a card. The
   events carry no timestamps, so the API server dates them when they are
   applied, and the extension takes `metadata.creationTimestamp` for their
   time. The AWS and GCP variants have a controller Deployment scaled to zero,
-  whose image gives the version; AKS runs Karpenter outside the cluster, so it
-  has none, and the dashboard shows "Karpenter installed".
+  whose image gives the version; AKS and EKS Auto Mode run Karpenter outside the
+  cluster, so they have none, and the dashboard shows "Karpenter installed".
 - `status.yaml`: the status of those objects. The API server drops the status
   of an object it creates, so the session applies it to the status
   subresource.
@@ -1104,8 +1118,8 @@ order, because they share the `karpenter.sh` CRDs, and the app reads which
 CRDs are served when it connects. Each session disconnects the kind cluster,
 removes what an earlier run left (the namespace `integration-tests`, the
 events of `default` whose name starts with `integration-tests.`, and every
-CRD of the groups `karpenter.sh`, `karpenter.k8s.aws`, `karpenter.azure.com`
-and `karpenter.k8s.gcp`), applies the CRDs, waits until they are established
+CRD of the groups `karpenter.sh`, `karpenter.k8s.aws`, `eks.amazonaws.com`,
+`karpenter.azure.com` and `karpenter.k8s.gcp`), applies the CRDs, waits until they are established
 and their resources can be listed (until then a list answers 429, which the
 renderer logs), applies the objects and their status, and only then connects
 the cluster. Its teardown stops collecting the errors first, then disconnects
@@ -1372,7 +1386,7 @@ The API server drops events an hour after they are created; apply
   iframe. The pages and the details live in that frame, not in the main page.
 - The URL of a page is `/extension/freelensapp--karpenter-extension/<page id>`,
   with the ids of `pages/routes.ts`: `dashboard` for the Overview, `nodepools`, `nodeclaims`,
-  `nodeoverlays`, `ec2nodeclasses`, `aksnodeclasses`, `gcenodeclasses`,
+  `nodeoverlays`, `ec2nodeclasses`, `eksnodeclasses`, `aksnodeclasses`, `gcenodeclasses`,
   `gcecustommachinetypes`.
   The sidebar entries navigate in `onClick`; their `href` is not the page URL.
   "Karpenter" opens and closes its entries, and is closed until it is clicked.
