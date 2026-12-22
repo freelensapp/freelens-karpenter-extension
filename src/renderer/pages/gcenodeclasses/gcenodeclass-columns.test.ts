@@ -76,6 +76,21 @@ describe("gceNodeClassImageTerms", () => {
     ).toEqual(["ContainerOptimizedOS=stable", "Ubuntu2404=v20260101"]);
   });
 
+  it("has the Ubuntu release of each term as written, so that two releases stay apart", () => {
+    expect(
+      gceNodeClassImageTerms(
+        withSpec({
+          imageSelectorTerms: [
+            { family: "Ubuntu", osVersion: "24.04", version: "latest" },
+            { family: "Ubuntu", osVersion: "22.04", version: "latest" },
+            { family: "Ubuntu", osVersion: "default", version: "latest" },
+            { family: "Ubuntu", version: "latest" },
+          ],
+        }),
+      ),
+    ).toEqual(["Ubuntu 24.04=latest", "Ubuntu 22.04=latest", "Ubuntu default=latest", "Ubuntu=latest"]);
+  });
+
   it("has the family and the version of an alias term", () => {
     expect(gceNodeClassImageTerms(withSpec({ imageSelectorTerms: [{ alias: "ContainerOptimizedOS@v1" }] }))).toEqual([
       "ContainerOptimizedOS=v1",

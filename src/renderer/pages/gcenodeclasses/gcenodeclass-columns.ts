@@ -29,13 +29,14 @@ export const gceNodeClassSortValues: Record<
 };
 
 /** The fields of an image selector term that name an image family, also of one made of `spec.imageFamily`. */
-type ImageTerm = { alias?: string; family?: string; channel?: string; version?: string };
+type ImageTerm = { alias?: string; family?: string; osVersion?: string; channel?: string; version?: string };
 
 /**
  * Image Family, which the CRD has no printer column for: the family of each image selector term with its version,
  * `family=version`, its channel without one, `latest` without either; an alias term, `Family@version`, is the same
- * pair. A term without a family, which selects an image by id, has none. A node class without terms, which the CRD of
- * v0.7.0 rejects, with `spec.imageFamily` alone has that family at `latest`.
+ * pair. The family Ubuntu has the release of its `osVersion` as written, `Ubuntu 24.04=latest`. A term without a
+ * family, which selects an image by id, has none. A node class without terms, which the CRD of v0.7.0 rejects, with
+ * `spec.imageFamily` alone has that family at `latest`.
  */
 export function gceNodeClassImageTerms(nodeClass: GCENodeClass): string[] {
   const spec = nodeClass.spec;
@@ -47,7 +48,8 @@ export function gceNodeClassImageTerms(nodeClass: GCENodeClass): string[] {
   return terms.flatMap((term) => {
     const [aliasFamily, aliasVersion] = term.alias?.split("@") ?? [];
     const family = term.family ?? aliasFamily;
-    return family ? [`${family}=${term.version || term.channel || aliasVersion || "latest"}`] : [];
+    const release = term.osVersion ? ` ${term.osVersion}` : "";
+    return family ? [`${family}${release}=${term.version || term.channel || aliasVersion || "latest"}`] : [];
   });
 }
 

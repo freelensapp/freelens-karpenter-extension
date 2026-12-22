@@ -52,6 +52,16 @@ describe("GCENodeClass (karpenter.k8s.gcp/v1alpha1)", () => {
     ).toBe("Ubuntu2404");
   });
 
+  it("has the release of the family Ubuntu as written, and none without osVersion", () => {
+    const family = (osVersion?: string) =>
+      GCENodeClass.getImageFamily(
+        nodeClass({ imageSelectorTerms: [{ family: "Ubuntu", osVersion, version: "latest" }] }),
+      );
+    expect(family("24.04")).toBe("Ubuntu 24.04");
+    expect(family("default")).toBe("Ubuntu default");
+    expect(family()).toBe("Ubuntu");
+  });
+
   it("is Custom for images selected by id, and unknown without terms", () => {
     expect(GCENodeClass.getImageFamily(nodeClass({ imageSelectorTerms: [{ id: "projects/p/global/images/i" }] }))).toBe(
       "Custom",
