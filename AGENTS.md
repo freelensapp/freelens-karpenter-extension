@@ -1084,7 +1084,7 @@ by either process:
   of a row (`expectListRow`), and the details of that row's object. Then the
   details of the kind cluster's own node, which Karpenter does not manage. Each tab checks texts
   that only the variant's fixtures produce, the reason named in a comment, and
-  that the error boundary rendered no error page. The Overview is the first view, because it
+  that the host's error boundary rendered no error view (`.ErrorBoundary`). The Overview is the first view, because it
   is the one that loads the stores, and shows nothing when an effect breaks
   under `React.StrictMode`.
 
@@ -1152,7 +1152,9 @@ reports what the production build does not, such as a text node inside a
 `<colgroup>`.
 
 The code the sessions share is in `integration/__tests__/extension-helpers.ts`.
-Its name does not match `*.tests.ts`, so Vitest does not collect it.
+Its name does not match `*.tests.ts`, so Vitest does not collect it. The
+Extensions page lists the installed extensions as cards, and the helpers take
+the extension's card by its test ids.
 `integration/tsconfig.json` compiles the directory with Node and the DOM,
 because the callbacks of `page.evaluate` run in the page, and with the types
 of `@freelensapp/extensions`, which declare `globalThis.FreelensExtensionApi`.
@@ -1368,9 +1370,8 @@ The API server drops events an hour after they are created; apply
    `dist/`.
 2. On the Extensions page, enter the checkout's directory and press
    "Install". Freelens then asks whether to load the extension in place;
-   confirm that too. The table lists the extension as enabled, with
-   "development" in the version column and `Loaded from <directory>` in its
-   title.
+   confirm that too. The card of the extension shows it as enabled, with
+   the directory as its source in the collapsed details.
 3. A rebuild, by `pnpm build` or by `pnpm dev` of the extension, reloads it
    once in the root frame and once in each cluster frame. `pnpm dev` rewrites
    only the entry whose sources changed, and the host waits up to 5 seconds
