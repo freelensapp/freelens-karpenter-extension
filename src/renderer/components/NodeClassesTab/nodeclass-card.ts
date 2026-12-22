@@ -8,13 +8,16 @@ import { NODE_CLASS_KIND, type NodeClassProvider } from "../../data/nodeclass";
 import { formatMemory, formatQuantity } from "../../utils/kube-helpers";
 
 import type { EC2NodeClass } from "../../api/ec2nodeclass/ec2nodeclass-v1";
+import type { NodeClass as EKSNodeClass } from "../../api/nodeclass/nodeclass-v1";
 import type { AKSNodeClass } from "../../data/stores";
 import type { Node } from "../../utils/kube-helpers";
 
-export type NodeClass = EC2NodeClass | AKSNodeClass | GCENodeClass;
+export type NodeClass = EC2NodeClass | EKSNodeClass | AKSNodeClass | GCENodeClass;
 
 export function nodeClassProvider(nodeClass: NodeClass): Exclude<NodeClassProvider, "unknown"> {
   switch (nodeClass.kind) {
+    case "NodeClass":
+      return "eks";
     case "AKSNodeClass":
       return "azure";
     case "GCENodeClass":
@@ -24,7 +27,12 @@ export function nodeClassProvider(nodeClass: NodeClass): Exclude<NodeClassProvid
   }
 }
 
-const SUPPORTED_KINDS = [NODE_CLASS_KIND.aws, NODE_CLASS_KIND.azure, NODE_CLASS_KIND.gcp];
+const SUPPORTED_KINDS = [
+  NODE_CLASS_KIND.aws,
+  `${NODE_CLASS_KIND.eks} of EKS Auto Mode`,
+  NODE_CLASS_KIND.azure,
+  NODE_CLASS_KIND.gcp,
+];
 
 /**
  * What the tab shows when it has no card: the node class kinds the cluster serves, so that it names only those of
@@ -65,6 +73,17 @@ export function nodeClassMetaItems(nodeClass: NodeClass): MetaItem[] {
     add("Security Groups", spec?.securityGroupSelectorTerms?.length);
     // `spec.kubelet` of karpenter.k8s.aws/v1.
     if (hasSettings(spec?.kubelet)) add("Kubelet Config", "✓");
+  } else if (nodeClass.kind === "NodeClass") {
+    const spec = nodeClass.spec;
+    if (spec?.instanceProfile) add("Instance Profile", spec.instanceProfile);
+    else add("Role", spec?.role);
+    add("Subnets", spec?.subnetSelectorTerms?.length);
+    add("Security Groups", spec?.securityGroupSelectorTerms?.length);
+    add("Pod Subnets", spec?.podSubnetSelectorTerms?.length);
+    add("Pod Security Groups", spec?.podSecurityGroupSelectorTerms?.length);
+    add("Ephemeral Storage", spec?.ephemeralStorage?.size);
+    // `spec.advancedCompute.kubelet` of eks.amazonaws.com/v1.
+    if (hasSettings(spec?.advancedCompute?.kubelet)) add("Kubelet Config", "✓");
   } else if (nodeClass.kind === "GCENodeClass") {
     const spec = nodeClass.spec;
     add("Image Family", GCENodeClass.getImageFamily(nodeClass));
