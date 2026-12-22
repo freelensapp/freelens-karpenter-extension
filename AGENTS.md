@@ -168,6 +168,7 @@ src/
   main/index.ts                  # Main entry (Main.LensExtension): nothing to do in main
   renderer/index.tsx             # Renderer entry: the pages, their menu entries, the details items
   renderer/custom-resources.ts   # The model classes of customResources: the kinds with a page
+  renderer/custom-resource-columns.ts # How the host shows the printer columns of those kinds
   renderer/api/<kind>/           # One model per kind and version, its generated types, its tests
   renderer/api/types.ts          # Kubernetes core types the models share, and the crd with a title
   renderer/data/                 # Where the data comes from: stores, loading, controller version
@@ -320,6 +321,15 @@ kind the extension models is in it. A kind added later gets into the list
 with its page, and not before, so that the tree keeps a kind the extension
 has no page for.
 
+`customResourceColumns` says how the host shows the printer columns of those
+kinds (`custom-resource-columns.ts`, with a test), one `columnsFor` entry per
+kind, AKSNodeClass one with the `apiVersions` of both models: Ready with
+`ReadyBadge` of `components/shared/`, which the Ready column of the list pages
+renders too, and every other column hidden, as the details of the extension
+show its value. That takes the hidden columns out of the host's own list of the
+kind as well, which stays reachable from the definition of the CRD. `Age` is
+not named: the host leaves it out of the details itself.
+
 ## CRD KubeObject Pattern
 
 A model is a subclass of `Renderer.K8sApi.LensExtensionKubeObject`, one file
@@ -441,7 +451,12 @@ A new kind, or a new version of a kind, takes:
    whose provider installs it, and an object in its `objects.yaml`, with its
    status in `status.yaml`; a new variant is a new directory of
    `integration/fixtures/` and a session of its own.
-6. **The integration test**: one text in the session of each such variant
+6. **The printer columns**: those of the version in the entry of the kind in
+   `custom-resource-columns.ts`, and in its test, from the CRD of the release
+   the types follow (see "Pages and Details of a Kind"). A new version of a
+   kind goes into the `apiVersions` of the entry; without it, the host shows
+   the columns of its objects as they are.
+7. **The integration test**: one text in the session of each such variant
    that only the new object makes the view show.
 
 Then check the result in Freelens ("Checking the Extension in Freelens") with
@@ -509,14 +524,18 @@ Node Classes, AKS Node Classes, GCE Node Classes and GCE Custom Machine Types ha
 4. **The details**, `details/<kind>-details.tsx`, an `observer` registered
    with `detailsFor` for every modeled version, with `priority: 10`, in
    `kubeObjectDetailItems`.
-   The host already shows, before them, the metadata, the printer columns and
-   the conditions of a custom resource, and, after them, the events of the
-   object; the details show the rest of the spec and the status, grouped as
+   The host already shows, before them, the metadata, Ready, the one printer
+   column that `customResourceColumns` leaves, and the conditions of a custom
+   resource, and, after them, the events of the
+   object; the details show the rest of the spec and the status, the values of
+   the hidden printer columns included, grouped as
    the Go structs group them, and the objects around it as `DetailsLink`s,
    lists of texts as `Badges`, flags as the host's `BadgeBoolean`, and a long
    text such as user data as `CollapsedText` of `components/shared/`. A field
    that is not set is not shown; a field only one version has shows when the
-   object has it.
+   object has it. The field of a hidden printer column shows whenever the object
+   has it, also when it is `0` or an empty text, as the host would show it: its
+   item is hidden for `undefined`, not for a falsy value.
    What they compute is in pure modules with tests (`details/karpenter-v1.ts`
    for what the kinds of `karpenter.sh/v1` share: requirements, taints,
    resource lists, conditions that are not `True`; `details/fields.ts` for a
@@ -537,12 +556,19 @@ Node Classes, AKS Node Classes, GCE Node Classes and GCE Custom Machine Types ha
    node class.
 6. **`customResources`**: its model classes, every version, in
    `custom-resources.ts` and its test.
-7. **The integration tests**: in the session of each variant that serves the
+7. **`customResourceColumns`**: its entry in `custom-resource-columns.ts`, with
+   every `additionalPrinterColumns` name of its CRD but `Age`: Ready as
+   `ReadyBadge`, the others hidden once the details show their values. A
+   Drifted that is not `True` is the exception, which only the conditions show.
+   The names go into the test too, with the release they are from; for a kind
+   with a CRD in `integration/fixtures/eks-auto/crds/` the test reads them there.
+8. **The integration tests**: in the session of each variant that serves the
    kind, `openKindPage` with its entry, `expectListRow` with a value of each
    column against the fixtures (`expectEmptyCells` for the cells a row leaves
    empty), and the details of one object with
    `clickAndExpectDetails` and `expectInDetails`, with a text that only they
-   show. In the session of a variant that does not serve it, such as the node
+   show, and `expectReadyColumnOnly`, for the badge of Ready and no other
+   printer column above them. In the session of a variant that does not serve it, such as the node
    class of another provider, `expectNoKindPageEntry`.
 
 ## Renderer Components
@@ -642,6 +668,14 @@ mechanism; this is the list to check a change against.
   function component
   ("MobX 7 and mobx-react 10 (standard decorators only)" in Freelens's
   `migrating-from-v1.md`).
+- **A printer column is named exactly as the CRD writes it.** The host ignores
+  a name in `customResourceColumns` that the definition does not have, and shows
+  a column that no entry names as it is, `ImageFamily` as "Image Family": a
+  wrong name, or a column that a new release adds, shows as a value that is in
+  the details twice. `custom-resource-columns.test.ts` compares the names with
+  the CRDs of the EKS Auto Mode fixtures and with lists copied from the other
+  releases, so for those only the integration tests see a column that a new
+  release adds ("Data Layer").
 - **A cluster page gets the extension from its registration.** The host passes
   `params` only. The type check rejects a page that requires another prop, but
   not one that declares it optional ("Renderer Components").
@@ -946,7 +980,7 @@ the test needs. Here it has, besides the template's `LensExtensionKubeObject`,
 `DrawerItem`, `DrawerItemLabels` and `DrawerTitle`, `Badge` with its class, `BadgeBoolean` with
 `getBooleanText` and `getBooleanClass` (a class named after the value), `Icon`,
 `WithTooltip`, `KubeObjectAge` and `LocaleDate` as plain elements, `KubeObjectListLayout` as
-a plain table of the items of its store, `TabLayout` as its content, `getStatusCode` for the `Status` in the
+a plain table of the items of its store, `TabLayout` as its content, `columnsFor`, `getStatusCode` for the `Status` in the
 causes of an error, and `Navigation.navigate` and
 `Navigation.showDetails` as spies. `test/host-store.ts` has a store that loads as the host's, `loadErrors` included, for
 the tests of the loading and of what the views show when it failed. The other host modules are not stubbed: `react`, `mobx` and
@@ -1112,7 +1146,8 @@ by either process:
   the links of a card open, which must stay open: a click that the drawer
   takes for one outside itself would close them. Then the page of each kind
   that has one, from its entry in the sidebar, with a value of each column
-  of a row (`expectListRow`), and the details of that row's object. Then the
+  of a row (`expectListRow`), and the details of that row's object, with Ready
+  as the only printer column of the host (`expectReadyColumnOnly`). Then the
   details of the kind cluster's own node, which Karpenter does not manage. Each tab checks texts
   that only the variant's fixtures produce, the reason named in a comment, and
   that the host's error boundary rendered no error view (`.ErrorBoundary`). The Overview is the first view, because it
