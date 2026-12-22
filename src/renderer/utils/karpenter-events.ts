@@ -104,6 +104,15 @@ const KARPENTER_KINDS = new Set([
 
 const KARPENTER_NAMESPACES = new Set(["karpenter", "karpenter-system"]);
 
+/**
+ * Whether a component is Karpenter: `karpenter`, or `eks-auto-mode/compute`, as which EKS Auto Mode writes some of the
+ * events of its Karpenter.
+ */
+function isKarpenterComponent(component: string | undefined): boolean {
+  const name = (component ?? "").toLowerCase();
+  return name.includes("karpenter") || name === "eks-auto-mode/compute";
+}
+
 /** Reasons other components write too (the kubelet's `Evicted`); such an event is Karpenter's only by its source. */
 const SHARED_REASONS = new Set(["Evicted", "Ready"]);
 
@@ -119,11 +128,9 @@ const KARPENTER_REASONS = new Set(
  * that does not fit is what Karpenter launches a node for.
  */
 export function isKarpenterEvent(event: KarpenterEvent): boolean {
-  const source = (event.source?.component ?? "").toLowerCase();
-  const reporter = (event.reportingComponent ?? "").toLowerCase();
   return (
-    source.includes("karpenter") ||
-    reporter.includes("karpenter") ||
+    isKarpenterComponent(event.source?.component) ||
+    isKarpenterComponent(event.reportingComponent) ||
     KARPENTER_KINDS.has(event.involvedObject?.kind ?? "") ||
     KARPENTER_NAMESPACES.has(event.involvedObject?.namespace ?? "") ||
     KARPENTER_REASONS.has(event.reason ?? "")
