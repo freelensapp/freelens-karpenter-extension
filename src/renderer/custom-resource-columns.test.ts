@@ -41,7 +41,7 @@ const printerColumns: Record<string, string[]> = {
   // Azure/karpenter-provider-azure v1.14.5
   "karpenter.azure.com/v1beta1 AKSNodeClass": ["Ready", "Age", "ImageFamily"],
   "karpenter.azure.com/v1alpha2 AKSNodeClass": ["Ready", "Age", "ImageFamily"],
-  // karpenter-gcp/karpenter-provider-gcp v0.8.0
+  // karpenter-gcp/karpenter-provider-gcp v0.9.0
   "karpenter.k8s.gcp/v1alpha1 GCENodeClass": ["Ready", "Age"],
   "karpenter.k8s.gcp/v1alpha1 GCECustomMachineType": ["MachineType", "Ready", "Age"],
 };

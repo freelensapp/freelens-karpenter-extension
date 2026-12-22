@@ -1,5 +1,5 @@
 // The spec and status types of karpenter.k8s.gcp/v1alpha1 (GCENodeClass), after the Go types of
-// karpenter-gcp/karpenter-provider-gcp v0.8.0 (pkg/apis/v1alpha1) and the optional fields of its generated CRD.
+// karpenter-gcp/karpenter-provider-gcp v0.9.0 (pkg/apis/v1alpha1) and the optional fields of its generated CRD.
 
 import type { Condition, NodeSelectorRequirement } from "../types";
 
@@ -52,6 +52,7 @@ export interface VirtualNIC {
 
 export interface NetworkConfig {
   enablePrivateNodes?: boolean;
+  canIpForward?: boolean;
   subnetwork?: string;
   additionalNetworkInterfaces?: AdditionalNetworkInterface[];
 }
@@ -61,7 +62,8 @@ export interface AdditionalNetworkInterface {
   subnetwork: string;
 }
 
-export type ImageSelectorFamily = "ContainerOptimizedOS" | "Ubuntu2404" | "Ubuntu2204";
+/** `Ubuntu2404` and `Ubuntu2204` are deprecated by the provider in favour of `Ubuntu` with an `osVersion`. */
+export type ImageSelectorFamily = "ContainerOptimizedOS" | "Ubuntu" | "Ubuntu2404" | "Ubuntu2204";
 
 export type ImageChannel = "rapid" | "regular" | "stable" | "extended" | "cluster";
 
@@ -70,12 +72,16 @@ export interface ImageSelectorTerm {
   alias?: string;
   id?: string;
   family?: ImageSelectorFamily;
+  /** The Ubuntu release of the family `Ubuntu`: one such as `24.04`, or `default`, which none means too. */
+  osVersion?: string;
   channel?: ImageChannel;
   version?: string;
 }
 
 /** A kubelet resource quantity or percentage, such as `100m`, `1Gi` or `10%`. */
 export type KubeletQuantity = string;
+
+export type CPUManagerPolicy = "none" | "static";
 
 export interface KubeletConfiguration {
   clusterDNS?: string[];
@@ -91,6 +97,7 @@ export interface KubeletConfiguration {
   imageGCHighThresholdPercent?: number;
   imageGCLowThresholdPercent?: number;
   cpuCFSQuota?: boolean;
+  cpuManagerPolicy?: CPUManagerPolicy;
   serializeImagePulls?: boolean;
   maxParallelImagePulls?: number;
   failSwapOn?: boolean;
@@ -187,5 +194,7 @@ export interface SubnetRangeStatus {
 
 export interface Image {
   sourceImage: string;
+  /** The GKE release new nodes with this image are bootstrapped with, such as `1.33.6-gke.1046000`. */
+  kubernetesVersion?: string;
   requirements: NodeSelectorRequirement[];
 }
