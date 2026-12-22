@@ -109,31 +109,19 @@ export function formatQuantity(quantity: Quantity | undefined): string {
   return quantity === undefined || quantity === "" ? "—" : String(quantity);
 }
 
-/** A memory quantity, a string or a number of bytes, in Gi, or Mi below 1Gi; `—` without one. */
+/**
+ * A memory quantity, a string or a number of bytes, in Gi, or Mi below 1Gi unless it was written in Gi; a zero without a
+ * unit and a text that is not a quantity as they are, and `—` without one.
+ */
 export function formatMemory(quantity: Quantity | undefined): string {
   const raw = quantity === undefined ? "" : String(quantity).trim();
   if (!raw) return "—";
 
-  if (raw.endsWith("Ki")) {
-    const ki = parseInt(raw, 10);
-    if (isNaN(ki)) return raw;
-    const gi = ki / 1024 / 1024;
-    return gi >= 1 ? `${gi.toFixed(1)}Gi` : `${(ki / 1024).toFixed(0)}Mi`;
-  }
-  if (raw.endsWith("Mi")) {
-    const mi = parseFloat(raw);
-    return mi >= 1024 ? `${(mi / 1024).toFixed(1)}Gi` : `${mi.toFixed(0)}Mi`;
-  }
-  if (raw.endsWith("Gi")) return `${parseFloat(raw).toFixed(1)}Gi`;
-  if (raw.endsWith("Ti")) return `${(parseFloat(raw) * 1024).toFixed(0)}Gi`;
-
-  // Plain number — Azure reports bytes
-  const n = parseFloat(raw);
-  if (!isNaN(n) && n > 1e8) {
-    const gi = n / (1024 * 1024 * 1024);
-    return gi >= 1 ? `${gi.toFixed(1)}Gi` : `${(n / (1024 * 1024)).toFixed(0)}Mi`;
-  }
-  return raw || "—";
+  const bytes = quantityToBytes(raw);
+  if (!Number.isFinite(bytes) || Number(raw) === 0) return raw;
+  const gi = bytes / 1024 ** 3;
+  if (raw.endsWith("Ti")) return `${gi.toFixed(0)}Gi`;
+  return gi >= 1 || raw.endsWith("Gi") ? `${gi.toFixed(1)}Gi` : `${(gi * 1024).toFixed(0)}Mi`;
 }
 
 export function getNodeClaimName(node: Node | undefined): string {

@@ -237,10 +237,29 @@ describe("formatMemory", () => {
     expect(formatMemory("8589934592")).toBe("8.0Gi");
   });
 
-  it("shows a dash without a quantity, and an unknown form as it is", () => {
+  it.each([
+    ["8G", "7.5Gi"],
+    ["512M", "488Mi"],
+    ["2T", "1862.6Gi"],
+    ["128974848000m", "123Mi"],
+    ["52428800", "50Mi"],
+    [52428800, "50Mi"],
+    ["1e9", "954Mi"],
+  ])("shows %s, with a decimal suffix or in bytes, as %s", (quantity, shown) => {
+    expect(formatMemory(quantity)).toBe(shown);
+  });
+
+  it("keeps Gi for a quantity written in Gi or Ti", () => {
+    expect(formatMemory("0.5Gi")).toBe("0.5Gi");
+    expect(formatMemory("1.5Ti")).toBe("1536Gi");
+  });
+
+  it("shows a dash without a quantity, and a zero and a text that is not one as they are", () => {
     expect(formatMemory(undefined)).toBe("—");
     expect(formatMemory("")).toBe("—");
-    expect(formatMemory("8G")).toBe("8G");
+    expect(formatMemory("0")).toBe("0");
+    expect(formatMemory("lots")).toBe("lots");
+    expect(formatMemory("8Gib")).toBe("8Gib");
   });
 });
 
