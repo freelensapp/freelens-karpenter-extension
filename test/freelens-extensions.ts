@@ -96,6 +96,11 @@ function LocaleDate({ date }: { date: string | Date }) {
   return createElement("span", null, String(date));
 }
 
+// The status code of a failed request, as the host's: of the `Status` at the end of the causes of the error.
+function getStatusCode(error: unknown): number | undefined {
+  return error instanceof Error ? getStatusCode(error.cause) : (error as { code?: number } | undefined)?.code;
+}
+
 // The list of a store as a plain table: the title, the header cells and the cells of every item of the store.
 function KubeObjectListLayout<I>({
   renderHeaderTitle,
@@ -152,6 +157,7 @@ export const Renderer = {
     LensExtensionKubeObject,
     KubeApi: class KubeApi {},
     KubeObjectStore: class KubeObjectStore {},
+    getStatusCode,
   },
   Navigation: {
     navigate: vi.fn(),

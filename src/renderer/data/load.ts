@@ -20,15 +20,10 @@ import {
 /** The CRD whose presence tells that Karpenter is installed. */
 export const nodePoolCrdName = "nodepools.karpenter.sh";
 
-interface LoadableStore {
-  loadAll(params?: {
-    namespaces?: string[];
-    onLoadFailure?: (error: unknown) => void;
-    reqInit?: { signal?: AbortSignal };
-  }): Promise<unknown>;
-  subscribe(): () => void;
-  isLoaded?: boolean;
-}
+type LoadableStore = Pick<
+  Renderer.K8sApi.KubeObjectStore<Renderer.K8sApi.KubeObject>,
+  "loadAll" | "subscribe" | "isLoaded" | "isLoading" | "loadErrors"
+>;
 
 /** Waits for `ms`, or less when the signal is aborted meanwhile. */
 function wait(ms: number, signal: AbortSignal): Promise<void> {
@@ -48,36 +43,86 @@ export interface RetryOptions {
   delayMs?: number;
 }
 
+/** The answers of an API server that is not ready to list a kind yet, as right after its CRD was created. */
+const RETRIED_STATUS_CODES = [429, 503];
+
+const isRetried = (error: unknown) => {
+  const code = Renderer.K8sApi.getStatusCode(error);
+  return code !== undefined && RETRIED_STATUS_CODES.includes(code);
+};
+
+/** The stores whose last load of the extension failed, was aborted or has not ended yet. */
+const unfinished = new WeakSet<object>();
+
+/**
+ * Whether the last load of the store succeeded, so that a view only has to subscribe to it.
+ *
+ * The host's `isLoaded` does not tell: it is also `true` after a load with `onLoadFailure` whose every list failed.
+ * Neither does an empty `loadErrors`: a load clears it when it starts, and adds nothing to it when it is aborted, as
+ * the first load of every view is under `React.StrictMode`.
+ */
+export function isStoreLoaded(store: LoadableStore): boolean {
+  return store.isLoaded && !store.isLoading && store.loadErrors.length === 0 && !unfinished.has(store);
+}
+
+/**
+ * Runs a load of a store until it succeeds, fails with an error that a further try does not help, or was tried often
+ * enough, with a growing wait. Returns the errors of the last try, which is none for a load that was aborted.
+ *
+ * Only 429 and 503 are tried again, which the API server answers for a while after a CRD is created, when the page
+ * loads the stores of the Karpenter kinds that have just appeared. A store with a list per namespace is tried again
+ * when one of its lists failed so, whatever the others failed with.
+ */
+async function loadWithRetry(
+  store: LoadableStore,
+  signal: AbortSignal,
+  load: () => Promise<readonly unknown[]>,
+  { attempts = 5, delayMs = 2000 }: RetryOptions = {},
+): Promise<readonly unknown[]> {
+  unfinished.add(store);
+  for (let attempt = 1; ; attempt++) {
+    const errors = await load().catch((error: unknown) => [error]);
+    if (signal.aborted) return [];
+    if (errors.length === 0) unfinished.delete(store);
+    if (!errors.some(isRetried) || attempt >= attempts) return errors;
+    await wait(delayMs * 2 ** (attempt - 1), signal);
+    if (signal.aborted) return [];
+  }
+}
+
+/**
+ * Loads what can be loaded of a store. The errors are those the store has in `loadErrors` until its next load, taken
+ * from the callback, because a load that a newer one has replaced adds none there.
+ */
+const loadStore = (store: LoadableStore, signal: AbortSignal, namespaces?: string[], retry?: RetryOptions) =>
+  loadWithRetry(
+    store,
+    signal,
+    async () => {
+      const errors: unknown[] = [];
+      await store.loadAll({ namespaces, onLoadFailure: (error) => errors.push(error), reqInit: { signal } });
+      return errors;
+    },
+    retry,
+  );
+
 /**
  * Loads a store and subscribes to it, unless the signal was aborted meanwhile. Returns the disposer of the
  * subscription, or `undefined` when there is none.
  *
- * The host's `loadAll` reports a failure through `onLoadFailure` and resolves. A failed load is tried again, with
- * a growing wait: the API server answers 429 or 503 for a while after a CRD is created, which is when the page
- * loads the stores of the Karpenter kinds that have just appeared. After the last try the store is subscribed to
- * anyway, so that later changes still reach it.
+ * A store that could not be loaded is subscribed to anyway, so that later changes still reach it; why it could not is
+ * in its `loadErrors`.
  */
 export async function loadAndSubscribe(
   store: LoadableStore | undefined,
   signal: AbortSignal,
   namespaces?: string[],
-  { attempts = 5, delayMs = 2000 }: RetryOptions = {},
+  retry?: RetryOptions,
 ): Promise<(() => void) | undefined> {
   if (!store) return undefined;
   // Reopening the page: the host keeps the store loaded, so subscribing is enough.
-  if (!namespaces && store.isLoaded) return store.subscribe();
-  for (let attempt = 1; ; attempt++) {
-    let failed = false;
-    try {
-      await store.loadAll({ namespaces, onLoadFailure: () => (failed = true), reqInit: { signal } });
-    } catch {
-      failed = true;
-    }
-    if (signal.aborted) return undefined;
-    if (!failed || attempt >= attempts) return store.subscribe();
-    await wait(delayMs * 2 ** (attempt - 1), signal);
-    if (signal.aborted) return undefined;
-  }
+  if (namespaces || !isStoreLoaded(store)) await loadStore(store, signal, namespaces, retry);
+  return signal.aborted ? undefined : store.subscribe();
 }
 
 export interface KarpenterData {
