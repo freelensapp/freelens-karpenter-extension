@@ -3,6 +3,7 @@ import { type KarpenterData, loadKarpenterData } from "./load";
 import {
   getAKSNodeClassStore,
   getEC2NodeClassStore,
+  getEKSNodeClassStore,
   getGCECustomMachineTypeStore,
   getGCENodeClassStore,
   getNodeClaimStore,
@@ -44,6 +45,7 @@ export function useKarpenterDashboardData(): DashboardData {
     getNodeClaimStore(),
     getNodeOverlayStore(),
     getEC2NodeClassStore(),
+    getEKSNodeClassStore(),
     getAKSNodeClassStore(),
     getGCENodeClassStore(),
     getGCECustomMachineTypeStore(),

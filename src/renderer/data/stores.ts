@@ -5,6 +5,7 @@ import { EC2NodeClass } from "../api/ec2nodeclass/ec2nodeclass-v1";
 import { GCECustomMachineType } from "../api/gcecustommachinetype/gcecustommachinetype-v1alpha1";
 import { GCENodeClass } from "../api/gcenodeclass/gcenodeclass-v1alpha1";
 import { NodeClaim } from "../api/nodeclaim/nodeclaim-v1";
+import { NodeClass as EKSNodeClass } from "../api/nodeclass/nodeclass-v1";
 import { NodeOverlay } from "../api/nodeoverlay/nodeoverlay-v1alpha1";
 import { NodePool } from "../api/nodepool/nodepool-v1";
 
@@ -34,6 +35,7 @@ export const getNodePoolStore = () => getServedStore(() => NodePool.getStore<Nod
 export const getNodeClaimStore = () => getServedStore(() => NodeClaim.getStore<NodeClaim>());
 export const getNodeOverlayStore = () => getServedStore(() => NodeOverlay.getStore<NodeOverlay>());
 export const getEC2NodeClassStore = () => getServedStore(() => EC2NodeClass.getStore<EC2NodeClass>());
+export const getEKSNodeClassStore = () => getServedStore(() => EKSNodeClass.getStore<EKSNodeClass>());
 export const getAKSNodeClassStore = () =>
   getServedStore<
     Renderer.K8sApi.KubeObjectStore<AKSNodeClassV1beta1> | Renderer.K8sApi.KubeObjectStore<AKSNodeClassV1alpha2>

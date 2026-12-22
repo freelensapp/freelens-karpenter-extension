@@ -4,6 +4,7 @@ import { NODE_CLASS_KIND, openNodeClassDetail, servedNodeClassProviders } from "
 import {
   getAKSNodeClassStore,
   getEC2NodeClassStore,
+  getEKSNodeClassStore,
   getGCENodeClassStore,
   getNodePoolStore,
   getNodeStore,
@@ -91,7 +92,7 @@ const NodeClassCard = observer(({ nodeClass }: { nodeClass: NodeClass }) => {
           <span className={style.expandChevron}>{expanded ? "▾" : "▸"}</span>
         </div>
 
-        {/* Quick info row — unified for AWS, Azure and GCP */}
+        {/* Quick info row — unified for AWS, EKS Auto Mode, Azure and GCP */}
         {metaItems.length > 0 && (
           <div className={style.nodeClassMeta}>
             {metaItems.map(({ label, value }) => (
@@ -163,9 +164,10 @@ const NodeClassCard = observer(({ nodeClass }: { nodeClass: NodeClass }) => {
 // ── Main tab component ────────────────────────────────────────────────────────
 
 export const NodeClassesTab: React.FC = observer(() => {
-  // Merge items from the AWS, Azure and GCP stores; only the APIs the cluster serves have one.
+  // Merge items from the AWS, EKS Auto Mode, Azure and GCP stores; only the APIs the cluster serves have one.
   const nodeClasses: NodeClass[] = [
     ...(getEC2NodeClassStore()?.items ?? []),
+    ...(getEKSNodeClassStore()?.items ?? []),
     ...(getAKSNodeClassStore()?.items ?? []),
     ...(getGCENodeClassStore()?.items ?? []),
   ];

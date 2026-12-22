@@ -320,9 +320,10 @@ describe.skipIf(!(await appReady({ cluster: true })))("Karpenter on GCP", () => 
       .waitFor({ timeout: 60 * 1000 });
   });
 
-  it("has no entry for the node classes of AWS and Azure", async () => {
+  it("has no entry for the node classes of AWS, EKS Auto Mode and Azure", async () => {
     // The cluster serves GCENodeClasses only.
     await expectNoKindPageEntry(frame, "ec2nodeclasses", "nodepools");
+    await expectNoKindPageEntry(frame, "eksnodeclasses", "nodepools");
     await expectNoKindPageEntry(frame, "aksnodeclasses", "nodepools");
   });
 

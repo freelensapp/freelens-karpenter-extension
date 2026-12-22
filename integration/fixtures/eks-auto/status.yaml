@@ -1,0 +1,298 @@
+# The status of the objects in objects.yaml, applied to the status subresource.
+apiVersion: eks.amazonaws.com/v1
+kind: NodeClass
+metadata:
+  name: default
+status:
+  instanceProfile: eks-eu-central-1-lab-1234567890123456789
+  securityGroups:
+    - id: sg-0123456789abcdef0
+      name: eks-cluster-sg-lab-123456789
+  subnets:
+    - id: subnet-0123456789abcdef1
+      zone: eu-central-1c
+      zoneID: euc1-az1
+    - id: subnet-0123456789abcdef2
+      zone: eu-central-1b
+      zoneID: euc1-az3
+    - id: subnet-0123456789abcdef3
+      zone: eu-central-1a
+      zoneID: euc1-az2
+  conditions:
+    - type: SubnetsReady
+      status: "True"
+      reason: SubnetsReady
+      message: ""
+      lastTransitionTime: "2026-12-22T12:15:59Z"
+    - type: SecurityGroupsReady
+      status: "True"
+      reason: SecurityGroupsReady
+      message: ""
+      lastTransitionTime: "2026-12-22T12:15:59Z"
+    - type: PodSubnetsReady
+      status: "True"
+      reason: PodSubnetsReady
+      message: ""
+      lastTransitionTime: "2026-12-22T12:15:59Z"
+    - type: PodSecurityGroupsReady
+      status: "True"
+      reason: PodSecurityGroupsReady
+      message: ""
+      lastTransitionTime: "2026-12-22T12:15:59Z"
+    - type: InstanceProfileReady
+      status: "True"
+      reason: InstanceProfileReady
+      message: ""
+      lastTransitionTime: "2026-12-22T12:15:59Z"
+    - type: CapacityReservationsReady
+      status: "True"
+      reason: CapacityReservationsReady
+      message: ""
+      lastTransitionTime: "2026-12-22T12:15:59Z"
+    - type: PlacementGroupReady
+      status: "True"
+      reason: PlacementGroupReady
+      message: ""
+      lastTransitionTime: "2026-12-22T12:15:59Z"
+    - type: ValidationSucceeded
+      status: "True"
+      reason: ValidationSucceeded
+      message: ""
+      lastTransitionTime: "2026-12-22T12:15:59Z"
+    - type: Ready
+      status: "True"
+      reason: Ready
+      message: ""
+      lastTransitionTime: "2026-12-22T12:15:59Z"
+---
+apiVersion: eks.amazonaws.com/v1
+kind: NodeClass
+metadata:
+  name: batch
+status:
+  instanceProfile: AutoModeNodeInstanceProfile-lab
+  securityGroups:
+    - id: sg-0123456789abcdef2
+      name: lab-batch
+  capacityReservations:
+    - id: cr-0123456789abcdef0
+      instanceType: c7a.4xlarge
+      availabilityZone: eu-central-1a
+      instanceMatchCriteria: targeted
+      reservationType: default
+      state: active
+      ownerID: "123456789012"
+  conditions:
+    - type: SubnetsReady
+      status: "False"
+      reason: SubnetsNotFound
+      message: SubnetSelector did not match any Subnets
+      lastTransitionTime: "2026-12-22T12:15:59Z"
+    - type: SecurityGroupsReady
+      status: "True"
+      reason: SecurityGroupsReady
+      message: ""
+      lastTransitionTime: "2026-12-22T12:15:59Z"
+    - type: PodSubnetsReady
+      status: "True"
+      reason: PodSubnetsReady
+      message: ""
+      lastTransitionTime: "2026-12-22T12:15:59Z"
+    - type: PodSecurityGroupsReady
+      status: "True"
+      reason: PodSecurityGroupsReady
+      message: ""
+      lastTransitionTime: "2026-12-22T12:15:59Z"
+    - type: InstanceProfileReady
+      status: "True"
+      reason: InstanceProfileReady
+      message: ""
+      lastTransitionTime: "2026-12-22T12:15:59Z"
+    - type: CapacityReservationsReady
+      status: "True"
+      reason: CapacityReservationsReady
+      message: ""
+      lastTransitionTime: "2026-12-22T12:15:59Z"
+    - type: PlacementGroupReady
+      status: "True"
+      reason: PlacementGroupReady
+      message: ""
+      lastTransitionTime: "2026-12-22T12:15:59Z"
+    - type: ValidationSucceeded
+      status: "True"
+      reason: ValidationSucceeded
+      message: ""
+      lastTransitionTime: "2026-12-22T12:15:59Z"
+    - type: Ready
+      status: "False"
+      reason: UnhealthyDependents
+      message: SubnetsReady=False
+      lastTransitionTime: "2026-12-22T12:15:59Z"
+---
+apiVersion: karpenter.sh/v1
+kind: NodePool
+metadata:
+  name: general-purpose
+status:
+  nodes: 1
+  nodeClassObservedGeneration: 1
+  resources:
+    cpu: "2"
+    ephemeral-storage: "85830139904"
+    hugepages-1Gi: "0"
+    hugepages-2Mi: "0"
+    memory: 3925528Ki
+    nodes: "1"
+    pods: "27"
+  conditions:
+    - type: ValidationSucceeded
+      status: "True"
+      reason: ValidationSucceeded
+      message: ""
+      lastTransitionTime: "2026-12-22T12:15:59Z"
+    - type: NodeClassReady
+      status: "True"
+      reason: NodeClassReady
+      message: ""
+      lastTransitionTime: "2026-12-22T12:15:59Z"
+    - type: NodeRegistrationHealthy
+      status: "True"
+      reason: NodeRegistrationHealthy
+      message: ""
+      lastTransitionTime: "2026-12-22T12:15:59Z"
+    - type: Ready
+      status: "True"
+      reason: Ready
+      message: ""
+      lastTransitionTime: "2026-12-22T12:15:59Z"
+---
+apiVersion: karpenter.sh/v1
+kind: NodePool
+metadata:
+  name: system
+status:
+  nodes: 0
+  nodeClassObservedGeneration: 1
+  resources:
+    cpu: "0"
+    ephemeral-storage: "0"
+    hugepages-1Gi: "0"
+    hugepages-2Mi: "0"
+    memory: "0"
+    nodes: "0"
+    pods: "0"
+  conditions:
+    - type: ValidationSucceeded
+      status: "True"
+      reason: ValidationSucceeded
+      message: ""
+      lastTransitionTime: "2026-12-22T12:15:59Z"
+    - type: NodeClassReady
+      status: "True"
+      reason: NodeClassReady
+      message: ""
+      lastTransitionTime: "2026-12-22T12:15:59Z"
+    - type: NodeRegistrationHealthy
+      status: "True"
+      reason: NodeRegistrationHealthy
+      message: ""
+      lastTransitionTime: "2026-12-22T12:15:59Z"
+    - type: Ready
+      status: "True"
+      reason: Ready
+      message: ""
+      lastTransitionTime: "2026-12-22T12:15:59Z"
+---
+apiVersion: karpenter.sh/v1
+kind: NodePool
+metadata:
+  name: batch
+status:
+  nodes: 0
+  nodeClassObservedGeneration: 1
+  resources:
+    cpu: "0"
+    ephemeral-storage: "0"
+    hugepages-1Gi: "0"
+    hugepages-2Mi: "0"
+    memory: "0"
+    nodes: "0"
+    pods: "0"
+  conditions:
+    - type: ValidationSucceeded
+      status: "True"
+      reason: ValidationSucceeded
+      message: ""
+      lastTransitionTime: "2026-12-22T12:15:59Z"
+    - type: NodeClassReady
+      status: "False"
+      reason: NodeClassNotReady
+      message: ""
+      lastTransitionTime: "2026-12-22T12:15:59Z"
+    - type: NodeRegistrationHealthy
+      status: "True"
+      reason: NodeRegistrationHealthy
+      message: ""
+      lastTransitionTime: "2026-12-22T12:15:59Z"
+    - type: Ready
+      status: "False"
+      reason: UnhealthyDependents
+      message: NodeClassReady=False
+      lastTransitionTime: "2026-12-22T12:15:59Z"
+---
+apiVersion: karpenter.sh/v1
+kind: NodeClaim
+metadata:
+  name: general-purpose-6bbdq
+status:
+  nodeName: i-0123456789abcdef0
+  providerID: aws:///eu-central-1a/i-0123456789abcdef0
+  imageID: ami-0123456789abcdef0
+  allocatable:
+    cpu: 1780m
+    ephemeral-storage: 71Gi
+    memory: 3157224Ki
+    pods: "27"
+  capacity:
+    cpu: "2"
+    ephemeral-storage: 80Gi
+    memory: 3901672Ki
+    pods: "27"
+  conditions:
+    - type: Launched
+      status: "True"
+      reason: Launched
+      message: ""
+      lastTransitionTime: "2026-12-22T12:15:59Z"
+    - type: Registered
+      status: "True"
+      reason: Registered
+      message: ""
+      lastTransitionTime: "2026-12-22T12:15:59Z"
+    - type: Initialized
+      status: "True"
+      reason: Initialized
+      message: ""
+      lastTransitionTime: "2026-12-22T12:15:59Z"
+    - type: Consolidatable
+      status: "True"
+      reason: Consolidatable
+      message: ""
+      lastTransitionTime: "2026-12-22T12:15:59Z"
+    - type: Ready
+      status: "True"
+      reason: Ready
+      message: ""
+      lastTransitionTime: "2026-12-22T12:15:59Z"
+---
+apiVersion: karpenter.sh/v1
+kind: NodeClaim
+metadata:
+  name: general-purpose-pend1
+status:
+  conditions:
+    - type: Launched
+      status: Unknown
+      reason: NotLaunched
+      message: Waiting for an instance
+      lastTransitionTime: "2026-12-22T12:15:59Z"

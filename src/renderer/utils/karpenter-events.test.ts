@@ -127,6 +127,15 @@ describe("isKarpenterEvent", () => {
     );
   });
 
+  it("takes the events that EKS Auto Mode writes as eks-auto-mode/compute, whatever their reason", () => {
+    const fields = { reason: "SomethingNew", kind: "Node", name: "i-0123456789abcdef0" };
+    expect(isKarpenterEvent(event({ ...fields, source: "eks-auto-mode/compute" }))).toBe(true);
+    expect(isKarpenterEvent(event({ ...fields, reportingComponent: "eks-auto-mode/compute" }))).toBe(true);
+    expect(isKarpenterEvent(event({ ...fields, source: "kubelet" }))).toBe(false);
+    // EKS Auto Mode also runs what is not Karpenter, such as load balancing and storage.
+    expect(isKarpenterEvent(event({ ...fields, kind: "Service", source: "eks-auto-mode/other" }))).toBe(false);
+  });
+
   it("leaves out the events of other components, the kubelet's Evicted and Ready included", () => {
     expect(isKarpenterEvent(event({ reason: "Pulled", kind: "Pod", source: "kubelet" }))).toBe(false);
     expect(isKarpenterEvent(event({ reason: "Evicted", kind: "Pod", source: "kubelet" }))).toBe(false);

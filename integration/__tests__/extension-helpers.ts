@@ -45,7 +45,13 @@ const testNamespace = "integration-tests";
 
 // The API groups of the CRDs of every variant: Karpenter's own and the node
 // classes of its providers.
-const karpenterGroups = ["karpenter.sh", "karpenter.k8s.aws", "karpenter.azure.com", "karpenter.k8s.gcp"];
+const karpenterGroups = [
+  "karpenter.sh",
+  "karpenter.k8s.aws",
+  "eks.amazonaws.com",
+  "karpenter.azure.com",
+  "karpenter.k8s.gcp",
+];
 
 // The package name with `@` dropped and `/` turned into `--`
 // (`sanitizeExtensionName` in Freelens's `lens-extension.ts`).
@@ -852,6 +858,9 @@ export const nodeOverlayColumns = ["Name", "Weight", "Ready", "Age"];
 
 /** The columns of `kubectl get ec2nodeclasses -o wide`, which the EC2 Node Classes page has. */
 export const ec2NodeClassColumns = ["Name", "Role", "Ready", "Age"];
+
+/** The columns of `kubectl get nodeclasses.eks.amazonaws.com -o wide`, which the EKS Node Classes page has. */
+export const eksNodeClassColumns = ["Name", "Role", "Ready", "Age"];
 
 /** The columns of `kubectl get aksnodeclasses -o wide`, which the AKS Node Classes page has. */
 export const aksNodeClassColumns = ["Name", "ImageFamily", "Ready", "Age"];

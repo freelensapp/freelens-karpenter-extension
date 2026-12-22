@@ -15,6 +15,8 @@ import type { Node } from "../../utils/kube-helpers";
 // The helpers read only the fields of the objects, as the host's objects have them.
 const ec2 = (name: string, spec: Record<string, unknown> = {}) =>
   ({ apiVersion: "karpenter.k8s.aws/v1", kind: "EC2NodeClass", metadata: { name }, spec }) as unknown as NodeClass;
+const eks = (name: string, spec: Record<string, unknown> = {}) =>
+  ({ apiVersion: "eks.amazonaws.com/v1", kind: "NodeClass", metadata: { name }, spec }) as unknown as NodeClass;
 const aks = (name: string, spec: Record<string, unknown> = {}, version = "v1beta1") =>
   ({
     apiVersion: `karpenter.azure.com/${version}`,
@@ -42,12 +44,14 @@ const pool = (
   }) as unknown as NodePool;
 
 const awsRef = (name: string) => ({ group: "karpenter.k8s.aws", kind: "EC2NodeClass", name });
+const eksRef = (name: string) => ({ group: "eks.amazonaws.com", kind: "NodeClass", name });
 const azureRef = (name: string) => ({ group: "karpenter.azure.com", kind: "AKSNodeClass", name });
 const gcpRef = (name: string) => ({ group: "karpenter.k8s.gcp", kind: "GCENodeClass", name });
 
 describe("nodeClassProvider", () => {
-  it("is aws for an EC2NodeClass, azure for an AKSNodeClass of either version and gcp for a GCENodeClass", () => {
+  it("is aws for an EC2NodeClass, eks for a NodeClass, azure for an AKSNodeClass of either version and gcp for a GCENodeClass", () => {
     expect(nodeClassProvider(ec2("a"))).toBe("aws");
+    expect(nodeClassProvider(eks("a"))).toBe("eks");
     expect(nodeClassProvider(aks("a"))).toBe("azure");
     expect(nodeClassProvider(aks("a", {}, "v1alpha2"))).toBe("azure");
     expect(nodeClassProvider(gce("a"))).toBe("gcp");
@@ -58,12 +62,14 @@ describe("nodeClassesEmptyMessage", () => {
   it("names only the node class kinds the cluster serves", () => {
     expect(nodeClassesEmptyMessage(["gcp"], false)).toBe("No GCENodeClass found");
     expect(nodeClassesEmptyMessage(["aws"], false)).toBe("No EC2NodeClass found");
+    expect(nodeClassesEmptyMessage(["eks"], false)).toBe("No NodeClass found");
+    expect(nodeClassesEmptyMessage(["aws", "eks"], false)).toBe("No EC2NodeClass or NodeClass found");
     expect(nodeClassesEmptyMessage(["aws", "azure"], false)).toBe("No EC2NodeClass or AKSNodeClass found");
   });
 
   it("names every supported kind when the cluster serves none", () => {
     expect(nodeClassesEmptyMessage([], false)).toBe(
-      "No node class of a supported provider is installed (EC2NodeClass, AKSNodeClass, GCENodeClass)",
+      "No node class of a supported provider is installed (EC2NodeClass, NodeClass of EKS Auto Mode, AKSNodeClass, GCENodeClass)",
     );
   });
 
@@ -97,6 +103,34 @@ describe("nodeClassMetaItems", () => {
       { label: "Instance Profile", value: "profile" },
     ]);
     expect(nodeClassMetaItems(ec2("empty"))).toEqual([]);
+  });
+
+  it("summarises a NodeClass of EKS Auto Mode, its role and its kubelet settings", () => {
+    const nodeClass = eks("default", {
+      role: "AutoModeNodeRole-lab",
+      subnetSelectorTerms: [{ id: "subnet-1" }, { id: "subnet-2" }],
+      securityGroupSelectorTerms: [{ id: "sg-1" }],
+      podSubnetSelectorTerms: [{ tags: { a: "b" } }],
+      podSecurityGroupSelectorTerms: [{ id: "sg-2" }],
+      ephemeralStorage: { size: "80Gi", iops: 3000, throughput: 125 },
+      advancedCompute: { kubelet: { maxPods: 58 } },
+    });
+    expect(nodeClassMetaItems(nodeClass)).toEqual([
+      { label: "Role", value: "AutoModeNodeRole-lab" },
+      { label: "Subnets", value: 2 },
+      { label: "Security Groups", value: 1 },
+      { label: "Pod Subnets", value: 1 },
+      { label: "Pod Security Groups", value: 1 },
+      { label: "Ephemeral Storage", value: "80Gi" },
+      { label: "Kubelet Config", value: "✓" },
+    ]);
+  });
+
+  it("names the instance profile of a NodeClass that has one, and leaves out what is not set", () => {
+    expect(nodeClassMetaItems(eks("p", { instanceProfile: "profile", advancedCompute: { kubelet: {} } }))).toEqual([
+      { label: "Instance Profile", value: "profile" },
+    ]);
+    expect(nodeClassMetaItems(eks("empty"))).toEqual([]);
   });
 
   it("summarises an AKSNodeClass of v1beta1 and of v1alpha2 alike", () => {
@@ -157,6 +191,7 @@ describe("nodePoolsOfNodeClass", () => {
   const pools = [
     pool("general", awsRef("default")),
     pool("gpu", awsRef("gpu")),
+    pool("eks", eksRef("default")),
     pool("azure", azureRef("default")),
     pool("gcp", gcpRef("default")),
     pool("legacy", { kind: "EC2NodeClass", name: "default" }),
@@ -167,6 +202,8 @@ describe("nodePoolsOfNodeClass", () => {
 
   it("matches a NodePool by the group, kind and name of its nodeClassRef", () => {
     expect(names(ec2("default"))).toEqual(["general", "legacy"]);
+    // The two node classes of an EKS cluster in migration can have the same name.
+    expect(names(eks("default"))).toEqual(["eks"]);
     expect(names(aks("default"))).toEqual(["azure"]);
     expect(names(aks("default", {}, "v1alpha2"))).toEqual(["azure"]);
     expect(names(gce("default"))).toEqual(["gcp"]);

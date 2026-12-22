@@ -295,8 +295,9 @@ describe.skipIf(!(await appReady({ cluster: true })))("Karpenter on AWS", () => 
       .waitFor({ timeout: 60 * 1000 });
   });
 
-  it("has no entry for the node classes of Azure and GCP, nor for the custom machine types of GCP", async () => {
+  it("has no entry for the node classes of EKS Auto Mode, Azure and GCP, nor for the custom machine types of GCP", async () => {
     // The cluster serves EC2NodeClasses only, and no GCECustomMachineType.
+    await expectNoKindPageEntry(frame, "eksnodeclasses", "nodepools");
     await expectNoKindPageEntry(frame, "aksnodeclasses", "nodepools");
     await expectNoKindPageEntry(frame, "gcenodeclasses", "nodepools");
     await expectNoKindPageEntry(frame, "gcecustommachinetypes", "nodepools");
