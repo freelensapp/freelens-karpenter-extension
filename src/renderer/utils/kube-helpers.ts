@@ -9,6 +9,7 @@
 import { Renderer } from "@freelensapp/extensions";
 import { getPodStore } from "../data/stores";
 import { pageId, pageUrl } from "../pages/routes";
+import { quantityToBytes } from "./quantity";
 
 import type { NodePool } from "../api/nodepool/nodepool-v1";
 import type { Condition, Quantity } from "../api/types";
@@ -162,19 +163,9 @@ export function getInstanceType(node: Node): string {
 
 // ── Memory / CPU parsing ──────────────────────────────────────────────────────
 
-/** A memory quantity in Gi. A number is a quantity written without quotes, which has no suffix: bytes. */
+/** A memory quantity in Gi, 0 without one. A quantity without a suffix, a number or a string, is bytes. */
 export function parseMemGi(mem: Quantity | null | undefined): number {
-  if (typeof mem === "number") return mem / (1024 * 1024 * 1024);
-  if (mem === null || mem === undefined || mem === "") return 0;
-  const s = String(mem).trim();
-  if (s.endsWith("Ki")) return parseFloat(s) / (1024 * 1024);
-  if (s.endsWith("Mi")) return parseFloat(s) / 1024;
-  if (s.endsWith("Gi")) return parseFloat(s);
-  if (s.endsWith("Ti")) return parseFloat(s) * 1024;
-  // Plain number — Azure may report bytes
-  const n = parseFloat(s);
-  if (!isNaN(n) && n > 1e8) return n / (1024 * 1024 * 1024);
-  return n || 0;
+  return (quantityToBytes(mem ?? "") || 0) / 1024 ** 3;
 }
 
 /** A CPU quantity in cores, a string such as `3920m` or a number. */

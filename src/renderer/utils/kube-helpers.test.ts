@@ -142,6 +142,19 @@ describe("node resources", () => {
     expect(parseMemGi("2147483648")).toBe(2);
     expect(parseMemGi("")).toBe(0);
   });
+
+  it("parses memory with a decimal suffix, and takes a small number without one for bytes", () => {
+    expect(parseMemGi("1Pi")).toBe(1024 ** 2);
+    expect(parseMemGi("512M")).toBeCloseTo(0.477, 3);
+    expect(parseMemGi("512G")).toBeCloseTo(476.837, 3);
+    expect(parseMemGi("1T")).toBeCloseTo(931.323, 3);
+    expect(parseMemGi("1073741824000m")).toBe(1);
+    expect(parseMemGi("1048576")).toBe(1 / 1024);
+    expect(parseMemGi("0Ki")).toBe(0);
+    expect(parseMemGi("lots")).toBe(0);
+    expect(parseMemGi(null)).toBe(0);
+    expect(parseMemGi(undefined)).toBe(0);
+  });
 });
 
 describe("node metadata", () => {

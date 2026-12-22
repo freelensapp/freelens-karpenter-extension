@@ -88,6 +88,18 @@ describe("KarpenterCard", () => {
     expect(screen.getByText("Could not read some Events: access denied (403).")).toBeTruthy();
   });
 
+  it("shows the memory in use against a limit with a decimal suffix", () => {
+    const limited = new NodePool({
+      ...nodePool,
+      spec: { ...nodePool.spec, limits: { memory: "512G" } },
+      status: { ...nodePool.status, resources: { memory: "59687568Ki" } },
+    });
+    render(<KarpenterCard nodePool={limited} nodes={[node]} />);
+
+    // 512e9 bytes.
+    expect(screen.getByText("56.9Gi / 476.8Gi")).toBeTruthy();
+  });
+
   it("shows the kubelet version and the usage of each node against its allocatable", () => {
     const withInfo = {
       ...node,
