@@ -5,6 +5,7 @@ import { EC2NodeClass } from "./api/ec2nodeclass/ec2nodeclass-v1";
 import { GCECustomMachineType } from "./api/gcecustommachinetype/gcecustommachinetype-v1alpha1";
 import { GCENodeClass } from "./api/gcenodeclass/gcenodeclass-v1alpha1";
 import { NodeClaim } from "./api/nodeclaim/nodeclaim-v1";
+import { NodeClass as EKSNodeClass } from "./api/nodeclass/nodeclass-v1";
 import { NodeOverlay } from "./api/nodeoverlay/nodeoverlay-v1alpha1";
 import { NodePool } from "./api/nodepool/nodepool-v1";
 import { customResources } from "./custom-resources";
@@ -16,6 +17,7 @@ describe("customResources", () => {
       NodeClaim,
       NodeOverlay,
       EC2NodeClass,
+      EKSNodeClass,
       AKSNodeClassV1beta1,
       AKSNodeClassV1alpha2,
       GCENodeClass,
