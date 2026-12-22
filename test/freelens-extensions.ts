@@ -149,6 +149,47 @@ function KubeObjectListLayout<I>({
   );
 }
 
+// `unitsToBytes` and `bytesToUnits` of the host, with their logic copied from
+// `packages/utility-features/utilities/src/convertMemory.ts` of freelensapp/freelens v2.2.0, edges included, so that
+// the tests see what the host does: `NaN`, `N/A`, and a quantity found anywhere in the text.
+const magnitudes = new Map(["B", "KiB", "MiB", "GiB", "TiB", "PiB", "EiB"].map((unit, i) => [unit, 1024 ** i]));
+const decimalMagnitudes = new Map([
+  ["m", 1000 ** -1],
+  ["k", 1000],
+  ["M", 1000 ** 2],
+  ["G", 1000 ** 3],
+  ["T", 1000 ** 4],
+  ["P", 1000 ** 5],
+  ["E", 1000 ** 6],
+]);
+const unitRegex = /(?<value>[0-9]+(\.[0-9]*)?([eE][-+]?[0-9]+)?)(?<suffix>(B|[KMGTPE]iB?|[mkMGTPE]))?/;
+
+function unitsToBytes(value: string): number {
+  const groups = value.match(unitRegex)?.groups;
+  if (!groups) return NaN;
+  const { value: number = "", suffix } = groups;
+  const parsedValue = parseFloat(number);
+  if (!suffix) return parsedValue;
+  const magnitude = magnitudes.get(suffix) ?? magnitudes.get(`${suffix}B`) ?? decimalMagnitudes.get(suffix);
+  if (!magnitude) throw new Error("UnitRegex is wrong some how");
+  return parseInt((parsedValue * magnitude).toFixed(1), 10);
+}
+
+function bytesToUnits(bytes: number, { precision = 1 }: { precision?: number } = {}): string {
+  if (bytes <= 0 || Number.isNaN(bytes) || !Number.isFinite(bytes)) return "N/A";
+  // The host's `iter.nth` gives the first entry for a negative index.
+  const index = Math.max(Math.floor(Math.log(bytes) / Math.log(1024)), 0);
+  const [suffix, magnitude] = [...magnitudes][index] ?? ["EiB", 1024 ** 6];
+  return `${(bytes / magnitude).toFixed(precision)}${suffix}`;
+}
+
+export const Common = {
+  Util: {
+    bytesToUnits,
+    unitsToBytes,
+  },
+};
+
 export const Renderer = {
   Component: {
     Badge,

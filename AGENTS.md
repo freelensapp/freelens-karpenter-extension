@@ -201,7 +201,8 @@ from the objects is in pure modules next to them, which the unit tests cover:
 `components/Topology/topology-utils.ts`,
 `components/NodeClassesTab/nodeclass-card.ts`,
 `components/KarpenterCard/card-utils.ts`, `utils/karpenter-events.ts`,
-`utils/kube-helpers.ts`, `utils/load-errors.ts`, `utils/printer-columns.ts`,
+`utils/kube-helpers.ts`, `utils/quantity.ts`, `utils/load-errors.ts`,
+`utils/printer-columns.ts`,
 `pages/nodepools/nodepool-columns.ts`, `pages/nodeclaims/nodeclaim-columns.ts`,
 `pages/nodeoverlays/nodeoverlay-columns.ts`,
 `pages/ec2nodeclasses/ec2nodeclass-columns.ts`,
@@ -724,6 +725,14 @@ mechanism; this is the list to check a change against.
   nothing and logs nothing. Create the controller, and the subscriptions to
   stop, inside the effect, as `data/use-dashboard-data.ts` does. The
   production build has no `StrictMode`, so only Freelens dev shows it.
+- **A quantity of bytes goes through `quantityToBytes` of `utils/quantity.ts`.**
+  `Common.Util.unitsToBytes` takes the first number anywhere in a text, so it
+  reads `.5Gi` as 5 GiB, `-1Gi` as 1 GiB, `100n` as 100 bytes and `1024Ei` as
+  1 byte, and `Common.Util.bytesToUnits` gives `N/A` for zero. The helper
+  checks the text and asks the host only for the size of the suffix;
+  `resourceQuantity` shows a zero, and what is not a quantity, as written. CPU
+  has a parser of its own, `parseCpuCores`: the host's function knows no `u` or
+  `n`.
 - **CSS variables do not reach SVG attributes or a canvas.** `fill` and
   `stroke` take them only through `style` ("Colours and themes").
 
@@ -982,7 +991,9 @@ the test needs. Here it has, besides the template's `LensExtensionKubeObject`,
 `WithTooltip`, `KubeObjectAge` and `LocaleDate` as plain elements, `KubeObjectListLayout` as
 a plain table of the items of its store, `TabLayout` as its content, `columnsFor`, `getStatusCode` for the `Status` in the
 causes of an error, and `Navigation.navigate` and
-`Navigation.showDetails` as spies. `test/host-store.ts` has a store that loads as the host's, `loadErrors` included, for
+`Navigation.showDetails` as spies. `Common.Util.unitsToBytes` and `bytesToUnits` have the logic of the host's
+`convertMemory.ts` at `v2.2.0`, copied rather than simplified, because they differ from what one expects at the edges.
+`test/host-store.ts` has a store that loads as the host's, `loadErrors` included, for
 the tests of the loading and of what the views show when it failed. The other host modules are not stubbed: `react`, `mobx` and
 `mobx-react` resolve to the devDependencies, the host's versions.
 
