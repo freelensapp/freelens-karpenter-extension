@@ -29,7 +29,7 @@ const {
 } = Renderer;
 
 /**
- * The details of an EC2NodeClass of karpenter.k8s.aws/v1, after the host's own: the metadata, the printer columns and
+ * The details of an EC2NodeClass of karpenter.k8s.aws/v1, after the host's own: the metadata, its readiness and
  * the conditions, and the events of the object at the end. Grouped as the Go structs group the fields: the selector
  * terms of each resource next to what they resolved to, the instance profile, the launch settings of the instances
  * (block devices, network, metadata, enclave and CPU options, kubelet, tags, user data), then the NodePools that use
@@ -65,7 +65,7 @@ export const EC2NodeClassDetails = observer(
         <DrawerItem name="Not Ready" hidden={notInstanceProfileReady === undefined}>
           {notInstanceProfileReady}
         </DrawerItem>
-        <DrawerItem name="Role" hidden={!spec?.role}>
+        <DrawerItem name="Role" hidden={spec?.role === undefined}>
           {spec?.role}
         </DrawerItem>
         <DrawerItem name="Instance Profile" hidden={!spec?.instanceProfile}>

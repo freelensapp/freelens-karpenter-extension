@@ -34,19 +34,35 @@ function text(value: string | undefined): string | undefined {
   return value === "" ? undefined : value;
 }
 
-/** The cells of a NodeClaim's row, Name and Age aside. */
-export function nodeClaimColumnValues(nodeClaim: NodeClaim): NodeClaimColumnValues {
+/** The value of the `jsonPath` of each column as the NodeClaim has it, an empty string included, for its details. */
+export function nodeClaimFields(nodeClaim: NodeClaim): NodeClaimColumnValues {
   const labels = nodeClaim.metadata?.labels ?? {};
   return {
-    type: text(labels["node.kubernetes.io/instance-type"]),
-    capacity: text(labels["karpenter.sh/capacity-type"]),
-    zone: text(labels["topology.kubernetes.io/zone"]),
-    node: text(nodeClaim.status?.nodeName),
-    imageID: text(nodeClaim.status?.imageID),
-    id: text(nodeClaim.status?.providerID),
-    nodePool: text(labels["karpenter.sh/nodepool"]),
-    nodeClass: text(nodeClaim.spec?.nodeClassRef?.name),
+    type: labels["node.kubernetes.io/instance-type"],
+    capacity: labels["karpenter.sh/capacity-type"],
+    zone: labels["topology.kubernetes.io/zone"],
+    node: nodeClaim.status?.nodeName,
+    imageID: nodeClaim.status?.imageID,
+    id: nodeClaim.status?.providerID,
+    nodePool: labels["karpenter.sh/nodepool"],
+    nodeClass: nodeClaim.spec?.nodeClassRef?.name,
     drifted: conditionStatus(nodeClaim.status?.conditions, "Drifted"),
+  };
+}
+
+/** The cells of a NodeClaim's row, Name and Age aside. */
+export function nodeClaimColumnValues(nodeClaim: NodeClaim): NodeClaimColumnValues {
+  const fields = nodeClaimFields(nodeClaim);
+  return {
+    ...fields,
+    type: text(fields.type),
+    capacity: text(fields.capacity),
+    zone: text(fields.zone),
+    node: text(fields.node),
+    imageID: text(fields.imageID),
+    id: text(fields.id),
+    nodePool: text(fields.nodePool),
+    nodeClass: text(fields.nodeClass),
   };
 }
 

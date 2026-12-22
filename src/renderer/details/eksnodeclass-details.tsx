@@ -38,7 +38,7 @@ function FlagItem({ name, value }: { name: string; value: boolean | undefined })
 
 /**
  * The details of a NodeClass of eks.amazonaws.com/v1, the node class of EKS Auto Mode, after the host's own: the
- * metadata, the printer columns and the conditions, and the events of the object at the end. Grouped as the CRD groups
+ * metadata, its readiness and the conditions, and the events of the object at the end. Grouped as the CRD groups
  * the fields: the instance profile, the selector terms of each resource next to what they resolved to, where the status
  * has it, the storage, the network, the security and the compute settings of the nodes, then the NodePools that use it.
  *
@@ -76,7 +76,7 @@ export const EKSNodeClassDetails = observer(
         <DrawerItem name="Not Ready" hidden={notInstanceProfileReady === undefined}>
           {notInstanceProfileReady}
         </DrawerItem>
-        <DrawerItem name="Role" hidden={!spec?.role}>
+        <DrawerItem name="Role" hidden={spec?.role === undefined}>
           {spec?.role}
         </DrawerItem>
         <DrawerItem name="Instance Profile" hidden={!spec?.instanceProfile}>

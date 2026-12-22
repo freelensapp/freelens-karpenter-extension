@@ -11,8 +11,8 @@ const {
 } = Renderer;
 
 /**
- * The details of a GCECustomMachineType of karpenter.k8s.gcp/v1alpha1, after the host's own: the metadata, the
- * printer columns and the conditions, and the events of the object at the end. The machine type with why it is not
+ * The details of a GCECustomMachineType of karpenter.k8s.gcp/v1alpha1, after the host's own: the metadata, its
+ * readiness and the conditions, and the events of the object at the end. The machine type with why it is not
  * ready, when it is not; its hourly prices, which GCP does not publish for a custom shape; then what the provider
  * resolved for it in the zones of the cluster: its vCPUs, its memory and the zones that have it.
  *
@@ -33,7 +33,7 @@ export const GCECustomMachineTypeDetails = observer(
         <DrawerItem name="Not Ready" hidden={notReady === undefined}>
           {notReady}
         </DrawerItem>
-        <DrawerItem name="Machine Type" hidden={!spec?.machineType}>
+        <DrawerItem name="Machine Type" hidden={spec?.machineType === undefined}>
           {spec?.machineType}
         </DrawerItem>
 

@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { NodeClaim } from "../../api/nodeclaim/nodeclaim-v1";
-import { nodeClaimColumnValues, nodeClaimSortValues, nodeClaimStatus, nodeClaimStatusOrder } from "./nodeclaim-columns";
+import {
+  nodeClaimColumnValues,
+  nodeClaimFields,
+  nodeClaimSortValues,
+  nodeClaimStatus,
+  nodeClaimStatusOrder,
+} from "./nodeclaim-columns";
 
 import type { NodeClaimStatus } from "../../api/karpenter/karpenter-v1-types";
 import type { Node } from "../../utils/kube-helpers";
@@ -76,6 +82,11 @@ describe("nodeClaimColumnValues", () => {
   it("takes an empty field for no value, as kubectl does", () => {
     const empty = nodeClaim("e", { "topology.kubernetes.io/zone": "" }, { nodeName: "", providerID: "" });
     expect(nodeClaimColumnValues(empty)).toMatchObject({ zone: undefined, node: undefined, id: undefined });
+  });
+
+  it("keeps an empty field for the details", () => {
+    const empty = nodeClaim("e", { "topology.kubernetes.io/zone": "" }, { nodeName: "" });
+    expect(nodeClaimFields(empty)).toMatchObject({ zone: "", node: "", id: undefined });
   });
 });
 

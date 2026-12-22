@@ -119,6 +119,21 @@ describe("NodePoolDetails", () => {
     }
   });
 
+  it("shows the values of the hidden printer columns when they are 0", () => {
+    const empty = new NodePool({
+      apiVersion: "karpenter.sh/v1",
+      kind: "NodePool",
+      metadata: { name: "empty", uid: "empty", resourceVersion: "1", selfLink: "" },
+      status: { nodes: 0, resources: { cpu: "0", memory: "0" } },
+    });
+    render(<NodePoolDetails object={empty} />);
+
+    expect(screen.getByText("Weight").nextSibling?.textContent).toBe("0");
+    expect(screen.getByText("Nodes").nextSibling?.textContent).toBe("0");
+    expect(screen.getByText("cpu").nextSibling?.textContent).toBe("0 / no limit");
+    expect(screen.getByText("memory").nextSibling?.textContent).toBe("0 / no limit");
+  });
+
   it("links to its node class, its NodeClaims and the NodeOverlays that apply to it, in the drawer", () => {
     render(<NodePoolDetails object={gpu} />);
 

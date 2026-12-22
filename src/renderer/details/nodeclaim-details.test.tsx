@@ -143,4 +143,35 @@ describe("NodeClaimDetails", () => {
     }
     expect(screen.queryByText("Resources (capacity / allocatable)")).toBeNull();
   });
+
+  it("shows a field that is set to an empty text, whose printer column is hidden, without a link", () => {
+    render(
+      <NodeClaimDetails
+        object={
+          new NodeClaim({
+            apiVersion: "karpenter.sh/v1",
+            kind: "NodeClaim",
+            metadata: {
+              name: "empty",
+              uid: "3",
+              resourceVersion: "1",
+              selfLink: "",
+              labels: {
+                "karpenter.sh/nodepool": "",
+                "karpenter.sh/capacity-type": "",
+                "node.kubernetes.io/instance-type": "",
+                "topology.kubernetes.io/zone": "",
+              },
+            },
+            status: { nodeName: "", providerID: "", imageID: "" },
+          })
+        }
+      />,
+    );
+
+    for (const name of ["Node", "Node Pool", "Instance Type", "Capacity Type", "Zone", "Provider ID", "Image ID"]) {
+      expect(screen.getByText(name)).toBeTruthy();
+    }
+    expect(document.querySelector("a")).toBeNull();
+  });
 });
