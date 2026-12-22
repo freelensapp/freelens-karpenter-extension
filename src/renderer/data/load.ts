@@ -3,6 +3,7 @@ import { fetchControllerVersion, parseVersionFromCrd } from "./controller-versio
 import {
   getAKSNodeClassStore,
   getEC2NodeClassStore,
+  getEKSNodeClassStore,
   getGCECustomMachineTypeStore,
   getGCENodeClassStore,
   getKarpenterEventStore,
@@ -111,6 +112,7 @@ export async function loadKarpenterData(
     getNodeClaimStore(),
     getNodeOverlayStore(),
     getEC2NodeClassStore(),
+    getEKSNodeClassStore(),
     getAKSNodeClassStore(),
     getGCENodeClassStore(),
     getGCECustomMachineTypeStore(),

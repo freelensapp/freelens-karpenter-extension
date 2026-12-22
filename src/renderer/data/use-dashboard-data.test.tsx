@@ -12,12 +12,15 @@ import type { useKarpenterDashboardData } from "./use-dashboard-data";
 // observable: `served` stands for it.
 const served = observable.box(false);
 const customMachineTypesServed = observable.box(false);
+const eksNodeClassesServed = observable.box(false);
 
 vi.mock("./stores", () => ({
   getNodePoolStore: () => (served.get() ? { api: { apiBase: "/apis/karpenter.sh/v1/nodepools" } } : undefined),
   getNodeClaimStore: () => undefined,
   getNodeOverlayStore: () => undefined,
   getEC2NodeClassStore: () => undefined,
+  getEKSNodeClassStore: () =>
+    eksNodeClassesServed.get() ? { api: { apiBase: "/apis/eks.amazonaws.com/v1/nodeclasses" } } : undefined,
   getAKSNodeClassStore: () => undefined,
   getGCENodeClassStore: () => undefined,
   getGCECustomMachineTypeStore: () =>
@@ -44,6 +47,7 @@ beforeEach(async () => {
   runInAction(() => {
     served.set(false);
     customMachineTypesServed.set(false);
+    eksNodeClassesServed.set(false);
   });
 });
 
@@ -114,6 +118,23 @@ describe("useKarpenterDashboardData", () => {
     act(() => runInAction(() => customMachineTypesServed.set(true)));
 
     expect(await screen.findByText("ready 0.7.0")).toBeDefined();
+    expect(load).toHaveBeenCalledTimes(2);
+    expect(first).toHaveBeenCalledTimes(1);
+  });
+
+  it("loads again when the NodeClass CRD of EKS Auto Mode appears next to self-hosted Karpenter", async () => {
+    const first = vi.fn();
+    load
+      .mockResolvedValueOnce({ version: "1.15.0", dispose: first })
+      .mockResolvedValueOnce({ version: "1.15.1", dispose: vi.fn() });
+    runInAction(() => served.set(true));
+
+    render(<Probe />);
+    expect(await screen.findByText("ready 1.15.0")).toBeDefined();
+
+    act(() => runInAction(() => eksNodeClassesServed.set(true)));
+
+    expect(await screen.findByText("ready 1.15.1")).toBeDefined();
     expect(load).toHaveBeenCalledTimes(2);
     expect(first).toHaveBeenCalledTimes(1);
   });
