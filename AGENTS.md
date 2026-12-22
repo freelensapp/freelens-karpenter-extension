@@ -1147,7 +1147,10 @@ reports what the production build does not, such as a text node inside a
 The code the sessions share is in `integration/__tests__/extension-helpers.ts`.
 Its name does not match `*.tests.ts`, so Vitest does not collect it. The
 Extensions page lists the installed extensions as cards, and the helpers take
-the extension's card by its test ids.
+the extension's card by its test ids and its title: the package name, or, once
+the marketplace, which lists this extension, has loaded, the display name
+"Karpenter" with the package name in the `title` attribute. This differs from
+the template, whose extension the marketplace does not list.
 `integration/tsconfig.json` compiles the directory with Node and the DOM,
 because the callbacks of `page.evaluate` run in the page, and with the types
 of `@freelensapp/extensions`, which declare `globalThis.FreelensExtensionApi`.

@@ -486,7 +486,11 @@ async function installedEntry(window: Page): Promise<InstalledEntry> {
   // card of the extension matches nothing until it is installed.
   await cards.or(none).first().waitFor(viewTimeout);
 
-  const entry = cards.getByTestId("installed-extension-card").filter({ hasText: extensionName });
+  // The title of the card is the package name, or, once the marketplace has
+  // loaded and lists the extension, its display name there, "Karpenter", with
+  // the package name in the `title` attribute.
+  const title = window.locator(`h3[title="${extensionName}"], h3:has-text("${extensionName}")`);
+  const entry = cards.getByTestId("installed-extension-card").filter({ has: title });
 
   return {
     entry,
