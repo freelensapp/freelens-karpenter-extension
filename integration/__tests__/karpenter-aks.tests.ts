@@ -22,6 +22,7 @@ import {
   expectInDetails,
   expectListRow,
   expectNoKindPageEntry,
+  expectReadyColumnOnly,
   hostMetricsRequestPattern,
   installExtension,
   kindClusterName,
@@ -155,6 +156,7 @@ describe.skipIf(!(await appReady({ cluster: true })))("Karpenter on AKS", () => 
     ]);
 
     await clickAndExpectDetails(frame, row.getByText("azure", { exact: true }).first(), /^NodePool: azure/);
+    await expectReadyColumnOnly(frame, "True");
     await expectInDetails(frame, ["karpenter.azure.com/sku-family In [D]", "12 / 48"]);
   });
 
@@ -195,6 +197,7 @@ describe.skipIf(!(await appReady({ cluster: true })))("Karpenter on AKS", () => 
       row.getByText("azure-d3e4f", { exact: true }).first(),
       /^NodeClaim: azure-d3e4f/,
     );
+    await expectReadyColumnOnly(frame, "True");
     await expectInDetails(frame, ["8 / 7920m", "node.kubernetes.io/instance-type In [Standard_D8s_v5]"]);
   });
 
@@ -211,6 +214,7 @@ describe.skipIf(!(await appReady({ cluster: true })))("Karpenter on AKS", () => 
       row.getByText("spot-discount", { exact: true }).first(),
       /^NodeOverlay: spot-discount/,
     );
+    await expectReadyColumnOnly(frame, "True");
     await expectInDetails(frame, ["Applies To", "azure", "karpenter.sh/capacity-type In [spot]"]);
   });
 
@@ -224,6 +228,7 @@ describe.skipIf(!(await appReady({ cluster: true })))("Karpenter on AKS", () => 
     const row = await expectListRow(frame, aksNodeClassColumns, ["default", "AzureLinux", "True", agePattern]);
 
     await clickAndExpectDetails(frame, row.getByText("default", { exact: true }).first(), /^AKSNodeClass: default/);
+    await expectReadyColumnOnly(frame, "True");
     await expectInDetails(frame, [
       "/CommunityGalleries/AKSAzureLinux-f7c7cda5-1c9a-4bdc-a222-9614c968580b/images/V3gen2/versions/202610.01.0: kubernetes.io/arch In [amd64]",
       "1.33.2",

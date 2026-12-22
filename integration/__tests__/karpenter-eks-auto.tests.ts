@@ -23,6 +23,7 @@ import {
   expectInDetails,
   expectListRow,
   expectNoKindPageEntry,
+  expectReadyColumnOnly,
   hostMetricsRequestPattern,
   installExtension,
   kindClusterName,
@@ -183,6 +184,7 @@ describe.skipIf(!(await appReady({ cluster: true })))("EKS Auto Mode", () => {
     const row = await expectListRow(frame, nodePoolColumns, ["batch", "batch", "0", "10", "0", "False", agePattern]);
 
     await clickAndExpectDetails(frame, row.getByText("batch", { exact: true }).first(), /^NodePool: batch/);
+    await expectReadyColumnOnly(frame, "False");
     await expectInDetails(frame, [
       "False, UnhealthyDependents: NodeClassReady=False",
       "eks.amazonaws.com/instance-family In [c7a]",
@@ -229,6 +231,7 @@ describe.skipIf(!(await appReady({ cluster: true })))("EKS Auto Mode", () => {
       row.getByText("general-purpose-6bbdq", { exact: true }).first(),
       /^NodeClaim: general-purpose-6bbdq/,
     );
+    await expectReadyColumnOnly(frame, "True");
     await expectInDetails(frame, [
       "2 / 1780m",
       "eks.amazonaws.com/instance-generation Gte 5",
@@ -253,6 +256,7 @@ describe.skipIf(!(await appReady({ cluster: true })))("EKS Auto Mode", () => {
     ]);
 
     await clickAndExpectDetails(frame, row.getByText("default", { exact: true }).first(), /^NodeClass: default/);
+    await expectReadyColumnOnly(frame, "True");
     await expectInDetails(frame, [
       "id: subnet-0123456789abcdef2",
       "subnet-0123456789abcdef2 (eu-central-1b, euc1-az3)",

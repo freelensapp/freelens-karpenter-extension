@@ -21,6 +21,7 @@ import {
   expectInDetails,
   expectListRow,
   expectNoKindPageEntry,
+  expectReadyColumnOnly,
   hostMetricsRequestPattern,
   installExtension,
   kindClusterName,
@@ -180,6 +181,7 @@ describe.skipIf(!(await appReady({ cluster: true })))("Karpenter on AWS", () => 
     ]);
 
     await clickAndExpectDetails(frame, row.getByText("gpu", { exact: true }).first(), /^NodePool: gpu/);
+    await expectReadyColumnOnly(frame, "False");
     await expectInDetails(frame, [
       "False, NodeClassNotReady",
       "karpenter.k8s.aws/instance-family In [g5]",
@@ -225,6 +227,7 @@ describe.skipIf(!(await appReady({ cluster: true })))("Karpenter on AWS", () => 
       pending.getByText("general-pend1", { exact: true }).first(),
       /^NodeClaim: general-pend1/,
     );
+    await expectReadyColumnOnly(frame, "-");
     await expectInDetails(frame, [
       "Unknown, NotLaunched: Waiting for an instance",
       "karpenter.sh/nodepool In [general]",
@@ -244,6 +247,7 @@ describe.skipIf(!(await appReady({ cluster: true })))("Karpenter on AWS", () => 
     const row = await expectListRow(frame, nodeOverlayColumns, ["gpu-fpga", "50", "True", agePattern]);
 
     await clickAndExpectDetails(frame, row.getByText("gpu-fpga", { exact: true }).first(), /^NodeOverlay: gpu-fpga/);
+    await expectReadyColumnOnly(frame, "True");
     await expectInDetails(frame, ["Applies To", "gpu", "karpenter.sh/nodepool In [gpu]", "example.com/fpga 1"]);
   });
 
@@ -264,6 +268,7 @@ describe.skipIf(!(await appReady({ cluster: true })))("Karpenter on AWS", () => 
     ]);
 
     await clickAndExpectDetails(frame, row.getByText("default", { exact: true }).first(), /^EC2NodeClass: default/);
+    await expectReadyColumnOnly(frame, "True");
     await expectInDetails(frame, [
       "tags: karpenter.sh/discovery=lab",
       "subnet-0a1b2c3d4e5f60002 (eu-west-1b, euw1-az2)",
