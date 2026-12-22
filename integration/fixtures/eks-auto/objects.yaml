@@ -1,0 +1,519 @@
+# The objects of the EKS Auto Mode session, where AWS runs Karpenter outside the
+# cluster, so there is no controller Deployment, and installs no NodeOverlay CRD:
+# the NodeClass and the two NodePools that EKS creates, and a NodeClass that is
+# not Ready with a NodePool of its own, without nodes. They are modelled on the
+# objects of a cluster, with made-up ids. The events carry no timestamps, so the
+# API server dates them when they are applied.
+apiVersion: eks.amazonaws.com/v1
+kind: NodeClass
+metadata:
+  name: default
+  labels:
+    app.kubernetes.io/managed-by: eks
+spec:
+  role: AutoModeNodeRole-lab
+  ephemeralStorage:
+    iops: 3000
+    size: 80Gi
+    throughput: 125
+  networkPolicy: DefaultAllow
+  networkPolicyEventLogs: Disabled
+  snatPolicy: Random
+  subnetSelectorTerms:
+    - id: subnet-0123456789abcdef1
+    - id: subnet-0123456789abcdef2
+    - id: subnet-0123456789abcdef3
+  securityGroupSelectorTerms:
+    - id: sg-0123456789abcdef0
+---
+apiVersion: eks.amazonaws.com/v1
+kind: NodeClass
+metadata:
+  name: batch
+spec:
+  instanceProfile: AutoModeNodeInstanceProfile-lab
+  ephemeralStorage:
+    size: 200Gi
+  networkPolicy: DefaultDeny
+  networkPolicyEventLogs: Enabled
+  snatPolicy: Disabled
+  subnetSelectorTerms:
+    - tags:
+        example.com/tier: batch
+  securityGroupSelectorTerms:
+    - name: lab-batch
+  podSubnetSelectorTerms:
+    - tags:
+        example.com/tier: pods
+  podSecurityGroupSelectorTerms:
+    - id: sg-0123456789abcdef1
+  capacityReservationSelectorTerms:
+    - id: cr-0123456789abcdef0
+  placementGroupSelector:
+    name: lab-batch
+  advancedNetworking:
+    associatePublicIPAddress: false
+    httpsProxy: http://proxy.example.com:3128
+    noProxy:
+      - 169.254.169.254
+      - .example.com
+    connectionTracking:
+      tcpEstablishedTimeout: 3600
+  advancedSecurity:
+    fips: true
+    kernelLockdown: Integrity
+  advancedCompute:
+    hugepages:
+      pages:
+        - count: 512
+          size: 2Mi
+    kernel:
+      sysctl:
+        vm.max_map_count: 262144
+        net.core.somaxconn: 16384
+    kubelet:
+      maxPods: 58
+      eviction:
+        hard:
+          memory.available: 5%
+  certificateBundles:
+    # A self-signed certificate made for this file; its key was not kept.
+    - name: lab-ca
+      data: LS0tLS1CRUdJTiBDRVJUSUZJQ0FURS0tLS0tCk1JSUJkekNDQVIyZ0F3SUJBZ0lVV2N6b1BZblQ1M0lvbmtpU21TQzAwVldxSTFnd0NnWUlLb1pJemowRUF3SXcKRVRFUE1BMEdBMVVFQXd3R1RHRmlJRU5CTUI0WERUSTJNVEl5TWpFek16Z3dNMW9YRFRNMk1USXhPVEV6TXpndwpNMW93RVRFUE1BMEdBMVVFQXd3R1RHRmlJRU5CTUZrd0V3WUhLb1pJemowQ0FRWUlLb1pJemowREFRY0RRZ0FFClZobXkreTBqNEo1dkEzMUJ1TTBMUlh4cThlVGY0SGt1Z3FKUEF5Um8yWnRlNDVzUTNZYXIxbkdmVndJR2h3T3cKdnJQZUI3d05RK2dJOWd0VXdtbjVlYU5UTUZFd0hRWURWUjBPQkJZRUZEM0tZbWE3amJCUFFnTjFXOHliNXdDcwpsQW50TUI4R0ExVWRJd1FZTUJhQUZEM0tZbWE3amJCUFFnTjFXOHliNXdDc2xBbnRNQThHQTFVZEV3RUIvd1FGCk1BTUJBZjh3Q2dZSUtvWkl6ajBFQXdJRFNBQXdSUUlnT29zVlFwRXI0enZHV3MxaXFvSUROMlVhVnFwbFhldWQKNmZFZWxRa25VLzhDSVFEUjVkT1pHYWE0VTRid0VGV0tCckx5KytmNlNLTmlHU28rVkd2UFE4WXovZz09Ci0tLS0tRU5EIENFUlRJRklDQVRFLS0tLS0K
+  tags:
+    team: platform
+---
+apiVersion: karpenter.sh/v1
+kind: NodePool
+metadata:
+  name: general-purpose
+  labels:
+    app.kubernetes.io/managed-by: eks
+spec:
+  template:
+    spec:
+      nodeClassRef:
+        group: eks.amazonaws.com
+        kind: NodeClass
+        name: default
+      requirements:
+        - key: karpenter.sh/capacity-type
+          operator: In
+          values: [on-demand]
+        - key: eks.amazonaws.com/instance-category
+          operator: In
+          values: [c, m, r]
+        - key: eks.amazonaws.com/instance-generation
+          operator: Gt
+          values: ["4"]
+        - key: kubernetes.io/arch
+          operator: In
+          values: [amd64]
+        - key: kubernetes.io/os
+          operator: In
+          values: [linux]
+      expireAfter: 336h
+      terminationGracePeriod: 24h0m0s
+  disruption:
+    budgets:
+      - nodes: 10%
+    consolidationPolicy: Balanced
+    consolidateAfter: 30s
+---
+apiVersion: karpenter.sh/v1
+kind: NodePool
+metadata:
+  name: system
+  labels:
+    app.kubernetes.io/managed-by: eks
+spec:
+  template:
+    spec:
+      nodeClassRef:
+        group: eks.amazonaws.com
+        kind: NodeClass
+        name: default
+      requirements:
+        - key: karpenter.sh/capacity-type
+          operator: In
+          values: [on-demand]
+        - key: eks.amazonaws.com/instance-category
+          operator: In
+          values: [c, m, r]
+        - key: eks.amazonaws.com/instance-generation
+          operator: Gt
+          values: ["4"]
+        - key: kubernetes.io/arch
+          operator: In
+          values: [amd64, arm64]
+        - key: kubernetes.io/os
+          operator: In
+          values: [linux]
+      taints:
+        - key: CriticalAddonsOnly
+          effect: NoSchedule
+      expireAfter: 336h
+      terminationGracePeriod: 24h0m0s
+  disruption:
+    budgets:
+      - nodes: 10%
+    consolidationPolicy: Balanced
+    consolidateAfter: 30s
+---
+# The longest life the CRD allows: 21 days with the termination grace period.
+apiVersion: karpenter.sh/v1
+kind: NodePool
+metadata:
+  name: batch
+spec:
+  weight: 10
+  template:
+    spec:
+      nodeClassRef:
+        group: eks.amazonaws.com
+        kind: NodeClass
+        name: batch
+      requirements:
+        - key: karpenter.sh/capacity-type
+          operator: In
+          values: [spot, on-demand]
+        - key: eks.amazonaws.com/instance-family
+          operator: In
+          values: [c7a]
+      expireAfter: 456h
+      terminationGracePeriod: 48h
+  limits:
+    cpu: "64"
+  disruption:
+    budgets:
+      - nodes: "0"
+        reasons: [NodeNotHealthy]
+    consolidationPolicy: WhenEmpty
+    consolidateAfter: 10m
+---
+# The list of instance types of a NodeClaim of EKS Auto Mode is long: several
+# hundred on a cluster.
+apiVersion: karpenter.sh/v1
+kind: NodeClaim
+metadata:
+  name: general-purpose-6bbdq
+  labels:
+    app.kubernetes.io/managed-by: eks
+    eks.amazonaws.com/compute-type: auto
+    eks.amazonaws.com/instance-category: c
+    eks.amazonaws.com/instance-cpu: "2"
+    eks.amazonaws.com/instance-cpu-manufacturer: amd
+    eks.amazonaws.com/instance-family: c5a
+    eks.amazonaws.com/instance-generation: "5"
+    eks.amazonaws.com/instance-memory: "4096"
+    eks.amazonaws.com/instance-size: large
+    eks.amazonaws.com/nodeclass: default
+    karpenter.sh/capacity-type: on-demand
+    karpenter.sh/nodepool: general-purpose
+    kubernetes.io/arch: amd64
+    kubernetes.io/os: linux
+    node.kubernetes.io/instance-type: c5a.large
+    topology.k8s.aws/zone-id: euc1-az2
+    topology.kubernetes.io/region: eu-central-1
+    topology.kubernetes.io/zone: eu-central-1a
+  annotations:
+    karpenter.sh/nodepool-hash-version: v3
+spec:
+  nodeClassRef:
+    group: eks.amazonaws.com
+    kind: NodeClass
+    name: default
+  requirements:
+    - key: karpenter.sh/nodepool
+      operator: In
+      values: [general-purpose]
+    - key: eks.amazonaws.com/nodeclass
+      operator: In
+      values: [default]
+    - key: eks.amazonaws.com/instance-generation
+      operator: Gte
+      values: ["5"]
+    - key: node.kubernetes.io/instance-type
+      operator: In
+      values:
+        - c5.large
+        - c5.xlarge
+        - c5.2xlarge
+        - c5.4xlarge
+        - c5a.large
+        - c5a.xlarge
+        - c5a.2xlarge
+        - c5a.4xlarge
+        - c6a.large
+        - c6a.xlarge
+        - c6a.2xlarge
+        - c6a.4xlarge
+        - c6i.large
+        - c6i.xlarge
+        - c6i.2xlarge
+        - c6i.4xlarge
+        - c7a.large
+        - c7a.xlarge
+        - c7a.2xlarge
+        - c7a.4xlarge
+        - c7i.large
+        - c7i.xlarge
+        - c7i.2xlarge
+        - c7i.4xlarge
+        - m5.large
+        - m5.xlarge
+        - m5.2xlarge
+        - m5.4xlarge
+        - m5a.large
+        - m5a.xlarge
+        - m5a.2xlarge
+        - m5a.4xlarge
+        - m6a.large
+        - m6a.xlarge
+        - m6a.2xlarge
+        - m6a.4xlarge
+        - m6i.large
+        - m6i.xlarge
+        - m6i.2xlarge
+        - m6i.4xlarge
+        - m7a.large
+        - m7a.xlarge
+        - m7a.2xlarge
+        - m7a.4xlarge
+        - m7i.large
+        - m7i.xlarge
+        - m7i.2xlarge
+        - m7i.4xlarge
+        - r5.large
+        - r5.xlarge
+        - r5.2xlarge
+        - r5.4xlarge
+        - r5a.large
+        - r5a.xlarge
+        - r5a.2xlarge
+        - r5a.4xlarge
+        - r6a.large
+        - r6a.xlarge
+        - r6a.2xlarge
+        - r6a.4xlarge
+        - r6i.large
+        - r6i.xlarge
+        - r6i.2xlarge
+        - r6i.4xlarge
+        - r7a.large
+        - r7a.xlarge
+        - r7a.2xlarge
+        - r7a.4xlarge
+        - r7i.large
+        - r7i.xlarge
+        - r7i.2xlarge
+        - r7i.4xlarge
+  resources:
+    requests:
+      cpu: 200m
+      memory: 128Mi
+      pods: "2"
+  expireAfter: 336h
+  terminationGracePeriod: 24h0m0s
+---
+apiVersion: karpenter.sh/v1
+kind: NodeClaim
+metadata:
+  name: general-purpose-pend1
+  labels:
+    app.kubernetes.io/managed-by: eks
+    eks.amazonaws.com/compute-type: auto
+    eks.amazonaws.com/nodeclass: default
+    karpenter.sh/capacity-type: on-demand
+    karpenter.sh/nodepool: general-purpose
+spec:
+  nodeClassRef:
+    group: eks.amazonaws.com
+    kind: NodeClass
+    name: default
+  requirements:
+    - key: karpenter.sh/nodepool
+      operator: In
+      values: [general-purpose]
+  expireAfter: 336h
+  terminationGracePeriod: 24h0m0s
+---
+apiVersion: v1
+kind: Event
+metadata:
+  name: integration-tests.nc-default-ready
+  namespace: default
+involvedObject:
+  apiVersion: eks.amazonaws.com/v1
+  kind: NodeClass
+  name: default
+reason: Ready
+message: "Status condition transitioned, Type: Ready, Status: True"
+type: Normal
+count: 1
+source:
+  component: karpenter
+reportingComponent: karpenter
+reportingInstance: karpenter
+---
+apiVersion: v1
+kind: Event
+metadata:
+  name: integration-tests.nc-batch-subnets
+  namespace: default
+involvedObject:
+  apiVersion: eks.amazonaws.com/v1
+  kind: NodeClass
+  name: batch
+reason: SubnetsReady
+message: "Status condition transitioned, Type: SubnetsReady, Status: False, Reason: SubnetsNotFound"
+type: Warning
+count: 1
+source:
+  component: karpenter
+reportingComponent: karpenter
+reportingInstance: karpenter
+---
+apiVersion: v1
+kind: Event
+metadata:
+  name: integration-tests.np-general-purpose-ready
+  namespace: default
+involvedObject:
+  apiVersion: karpenter.sh/v1
+  kind: NodePool
+  name: general-purpose
+reason: Ready
+message: "Status condition transitioned, Type: Ready, Status: True"
+type: Normal
+count: 1
+source:
+  component: karpenter
+reportingComponent: karpenter
+reportingInstance: karpenter
+---
+apiVersion: v1
+kind: Event
+metadata:
+  name: integration-tests.general-purpose-6bbdq-launched
+  namespace: default
+involvedObject:
+  apiVersion: karpenter.sh/v1
+  kind: NodeClaim
+  name: general-purpose-6bbdq
+reason: Launched
+message: "Status condition transitioned, Type: Launched, Status: True"
+type: Normal
+count: 1
+source:
+  component: karpenter
+reportingComponent: karpenter
+reportingInstance: karpenter
+---
+apiVersion: v1
+kind: Event
+metadata:
+  name: integration-tests.general-purpose-6bbdq-registered
+  namespace: default
+involvedObject:
+  apiVersion: karpenter.sh/v1
+  kind: NodeClaim
+  name: general-purpose-6bbdq
+reason: Registered
+message: "Status condition transitioned, Type: Registered, Status: True"
+type: Normal
+count: 1
+source:
+  component: karpenter
+reportingComponent: karpenter
+reportingInstance: karpenter
+---
+apiVersion: v1
+kind: Event
+metadata:
+  name: integration-tests.general-purpose-6bbdq-initialized
+  namespace: default
+involvedObject:
+  apiVersion: karpenter.sh/v1
+  kind: NodeClaim
+  name: general-purpose-6bbdq
+reason: Initialized
+message: "Status condition transitioned, Type: Initialized, Status: True"
+type: Normal
+count: 1
+source:
+  component: karpenter
+reportingComponent: karpenter
+reportingInstance: karpenter
+---
+apiVersion: v1
+kind: Event
+metadata:
+  name: integration-tests.node-ready
+  namespace: default
+involvedObject:
+  apiVersion: v1
+  kind: Node
+  name: i-0123456789abcdef0
+reason: Ready
+message: "Status condition transitioned, Type: Ready, Status: True"
+type: Normal
+count: 1
+source:
+  component: karpenter
+reportingComponent: karpenter
+reportingInstance: karpenter
+---
+apiVersion: v1
+kind: Event
+metadata:
+  name: integration-tests.node-blocked
+  namespace: default
+involvedObject:
+  apiVersion: v1
+  kind: Node
+  name: i-0123456789abcdef0
+reason: DisruptionBlocked
+message: Node is nominated for a pending pod
+type: Normal
+count: 1
+source:
+  component: eks-auto-mode/compute
+reportingComponent: eks-auto-mode/compute
+reportingInstance: eks-auto-mode/compute
+---
+apiVersion: v1
+kind: Event
+metadata:
+  name: integration-tests.general-purpose-6bbdq-unconsolidatable
+  namespace: default
+involvedObject:
+  apiVersion: karpenter.sh/v1
+  kind: NodeClaim
+  name: general-purpose-6bbdq
+reason: Unconsolidatable
+message: Can't replace with a cheaper node
+type: Normal
+count: 1
+source:
+  component: eks-auto-mode/compute
+reportingComponent: eks-auto-mode/compute
+reportingInstance: eks-auto-mode/compute
+---
+apiVersion: v1
+kind: Event
+metadata:
+  name: integration-tests.general-purpose-pend1-launching
+  namespace: default
+involvedObject:
+  apiVersion: karpenter.sh/v1
+  kind: NodeClaim
+  name: general-purpose-pend1
+reason: NotLaunched
+message: Waiting for an instance
+type: Warning
+count: 1
+source:
+  component: karpenter
+reportingComponent: karpenter
+reportingInstance: karpenter
