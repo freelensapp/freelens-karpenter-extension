@@ -1083,6 +1083,8 @@ fixtures are in `integration/fixtures/<variant>/`:
   (`charts/karpenter/crds/` for GCP). Each provider ships
   its own copy of the `karpenter.sh` CRDs, so the session has exactly what a
   cluster of that variant has. A Renovate rule updates the release in the URLs.
+  AWS publishes the CRDs of EKS Auto Mode nowhere, so `eks-auto` has them as
+  files, copied from a cluster (see "The CRDs of EKS Auto Mode").
 - `objects.yaml`: the node classes, the GCECustomMachineType of GCP, NodePools, NodeOverlays, NodeClaims and
   Karpenter's events. There are no nodes and no pods: without a kubelet a node
   turns NotReady, and pods on it stay Pending. Without a node, the Overview
@@ -1175,6 +1177,38 @@ checkout installed in place and the kind cluster disconnected, and touch no
 other cluster of the catalog. A run deletes every Karpenter CRD on the kind
 cluster, and with them every Karpenter object: run it only against a kind
 cluster with nothing worth keeping.
+
+#### The CRDs of EKS Auto Mode
+
+`integration/fixtures/eks-auto/crds/` holds the CRDs of a real cluster:
+`NodeClass` of `eks.amazonaws.com/v1`, and the NodePool and NodeClaim of
+`karpenter.sh/v1`, whose defaults and enums differ from those of
+aws/karpenter-provider-aws (`consolidationPolicy: Balanced`,
+`expireAfter: 336h`, the disruption reason `NodeNotHealthy` in place of
+`Unhealthy`). EKS Auto Mode installs no NodeOverlay CRD. The `NodeClass` schema
+of datreeio/CRDs-catalog is not a source for them: it lacks many of the fields.
+
+No Renovate rule and no test tells that AWS changed them. Copy them again when
+the release notes of EKS Auto Mode
+(<https://docs.aws.amazon.com/eks/latest/userguide/auto-change.html>) name a new
+field of a NodeClass or a NodePool, or when the extension is to show a field
+that they lack. With `<context>` the kube context of any EKS Auto Mode cluster,
+which the commands only read:
+
+```bash
+cd integration/fixtures/eks-auto/crds
+for crd in eks.amazonaws.com_nodeclasses karpenter.sh_nodeclaims karpenter.sh_nodepools; do
+  kubectl --context <context> get crd "${crd#*_}.${crd%%_*}" -o yaml |
+    yq 'del(.status, .metadata.uid, .metadata.resourceVersion, .metadata.creationTimestamp, .metadata.generation)' \
+      > "$crd.yaml"
+done
+pnpm biome:fix
+```
+
+The repository is public: the CRDs name nothing of the cluster, but its objects
+do, so an object copied into `objects.yaml` or `status.yaml` gets made-up ids of
+its subnets, security groups, instances, images and roles. The diff of the CRDs
+says what changes in the types of the models.
 
 ### Test Reports
 

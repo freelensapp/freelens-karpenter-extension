@@ -1,0 +1,9 @@
+# The CRDs that EKS Auto Mode installs, copied from a cluster of Kubernetes
+# v1.37, as AWS publishes them nowhere. Renovate cannot update them: "Integration
+# tests" in AGENTS.md says when and how to copy them again.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - eks.amazonaws.com_nodeclasses.yaml
+  - karpenter.sh_nodeclaims.yaml
+  - karpenter.sh_nodepools.yaml
