@@ -31,7 +31,7 @@ there, and is copied here.
   `eks.amazonaws.com/v1` (NodeClass) of EKS Auto Mode, whose sources are closed,
   `karpenter.azure.com/v1beta1` and `v1alpha2` (AKSNodeClass) of
   Azure/karpenter-provider-azure, `karpenter.k8s.gcp/v1alpha1`
-  (GCENodeClass, GCECustomMachineType) of cloudpilot-ai/karpenter-provider-gcp;
+  (GCENodeClass, GCECustomMachineType) of karpenter-gcp/karpenter-provider-gcp;
   the types follow Karpenter 1.15.0, the AWS provider 1.15.0, the Azure
   provider 1.14.5, the GCP provider 0.8.0 and the CRD of an EKS Auto Mode
   cluster (see "The CRDs of EKS Auto Mode")

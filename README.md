@@ -253,11 +253,11 @@ registered and initialized, and whether Karpenter is disrupting it or must not.
 - Karpenter v1 (`karpenter.sh/v1`), on AWS EKS, self-hosted or as
   [EKS Auto Mode](https://docs.aws.amazon.com/eks/latest/userguide/automode.html),
   Azure AKS (node autoprovisioning) or Google GKE (the
-  [GCP provider](https://github.com/cloudpilot-ai/karpenter-provider-gcp) of
-  CloudPilot AI). The extension follows Karpenter 1.15, the AWS provider 1.15,
-  the Azure provider 1.14 and the GCP provider 0.8, and for EKS Auto Mode the
-  CRDs of a cluster of Kubernetes 1.37. AWS runs the Karpenter of EKS Auto Mode
-  outside the cluster, so its version is not shown, and it has no NodeOverlays.
+  [GCP provider](https://github.com/karpenter-gcp/karpenter-provider-gcp)). The
+  extension follows Karpenter 1.15, the AWS provider 1.15, the Azure provider
+  1.14 and the GCP provider 0.8, and for EKS Auto Mode the CRDs of a cluster of
+  Kubernetes 1.37. AWS runs the Karpenter of EKS Auto Mode outside the cluster,
+  so its version is not shown, and it has no NodeOverlays.
 
 ## Supported APIs
 
