@@ -1,7 +1,7 @@
 import { Renderer } from "@freelensapp/extensions";
 import { observer } from "mobx-react";
-import { conditionFlag } from "../../utils/printer-columns";
 import { resourceQuantity } from "../../utils/quantity";
+import { ReadyBadge } from "../shared/ReadyBadge";
 import styles from "./kind-list-page.module.scss";
 
 import type React from "react";
@@ -143,15 +143,18 @@ export function shortTextsColumn<K extends KubeObject>(
 }
 
 /**
- * The Ready column of every page that has one: the status of the Ready condition as the host's badge of a boolean,
- * `-` for `Unknown` and none (`conditionFlag`), in a column narrower than another flag.
+ * The Ready column of every page that has one: the status of the Ready condition as `ReadyBadge` shows it, as in the
+ * details, in a column narrower than another flag.
  */
 export function readyColumn<K extends KubeObject>(
   status: (object: K) => string | undefined,
   sortBy: (object: K) => string | number | undefined,
 ): KindColumn<K> {
   return {
-    ...booleanColumn("ready", "Ready", (object) => conditionFlag(status(object)), sortBy),
+    id: "ready",
+    title: "Ready",
+    render: (object) => <ReadyBadge value={status(object)} />,
+    sortBy,
     className: styles.ready,
   };
 }
