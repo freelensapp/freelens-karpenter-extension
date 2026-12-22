@@ -14,6 +14,7 @@ export const pageId = {
   nodeClaims: "nodeclaims",
   nodeOverlays: "nodeoverlays",
   ec2NodeClasses: "ec2nodeclasses",
+  eksNodeClasses: "eksnodeclasses",
   aksNodeClasses: "aksnodeclasses",
   gceNodeClasses: "gcenodeclasses",
   gceCustomMachineTypes: "gcecustommachinetypes",
