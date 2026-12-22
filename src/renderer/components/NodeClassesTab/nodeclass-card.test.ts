@@ -177,6 +177,15 @@ describe("nodeClassMetaItems", () => {
     ]);
   });
 
+  it("names the Ubuntu release of a GCENodeClass of v0.9.0, and the family alone without one", () => {
+    const imageFamily = (term: object) => nodeClassMetaItems(gce("a", { imageSelectorTerms: [term] }))[0];
+    expect(imageFamily({ family: "Ubuntu", osVersion: "24.04", version: "latest" })).toEqual({
+      label: "Image Family",
+      value: "Ubuntu 24.04",
+    });
+    expect(imageFamily({ family: "Ubuntu", version: "latest" })).toEqual({ label: "Image Family", value: "Ubuntu" });
+  });
+
   it("does not read the name kubelet of the other providers in a GCENodeClass", () => {
     expect(nodeClassMetaItems(gce("a", { imageSelectorTerms: [], kubelet: { maxPods: 10 } }))).toEqual([]);
   });

@@ -34,6 +34,8 @@ const other: EventVisual = { color: COLOR.neutral, icon: "•", group: "other" }
 const NODE_LIFECYCLE_UP = new Set(["Launched", "Registered", "Initialized", "Ready"]);
 
 const VISUAL_BY_REASON: Record<string, EventVisual> = {
+  // scale up, of the GCP provider since v0.9.0: its controller created the Node, between Launched and Registered
+  NodeCreatedByController: scaleUp,
   // scale up, earlier versions
   Provisioned: scaleUp,
   ScaledUp: scaleUp,

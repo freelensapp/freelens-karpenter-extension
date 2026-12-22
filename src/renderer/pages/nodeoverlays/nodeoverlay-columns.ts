@@ -1,5 +1,5 @@
 // The columns of `kubectl get nodeoverlays -o wide`, from the `additionalPrinterColumns` of
-// karpenter.sh_nodeoverlays.yaml of kubernetes-sigs/karpenter v1.15.1: the value of each `jsonPath` as `kubectl`
+// karpenter.sh_nodeoverlays.yaml of kubernetes-sigs/karpenter v1.15.3: the value of each `jsonPath` as `kubectl`
 // prints it, and the value it sorts by.
 
 import { NodeOverlay } from "../../api/nodeoverlay/nodeoverlay-v1alpha1";

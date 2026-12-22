@@ -7,6 +7,7 @@ import type {
   GCENodeClassSpec,
   GCENodeClassStatus,
   GPUSharingStrategy,
+  KubeletConfiguration,
   MemorySwapConfiguration,
 } from "./gcenodeclass-v1alpha1-types";
 
@@ -49,6 +50,16 @@ describe("GCENodeClass (karpenter.k8s.gcp/v1alpha1)", () => {
     expect(
       GCENodeClass.getImageFamily(nodeClass({ imageSelectorTerms: [{ family: "Ubuntu2404", version: "latest" }] })),
     ).toBe("Ubuntu2404");
+  });
+
+  it("has the release of the family Ubuntu as written, and none without osVersion", () => {
+    const family = (osVersion?: string) =>
+      GCENodeClass.getImageFamily(
+        nodeClass({ imageSelectorTerms: [{ family: "Ubuntu", osVersion, version: "latest" }] }),
+      );
+    expect(family("24.04")).toBe("Ubuntu 24.04");
+    expect(family("default")).toBe("Ubuntu default");
+    expect(family()).toBe("Ubuntu");
   });
 
   it("is Custom for images selected by id, and unknown without terms", () => {
@@ -127,6 +138,29 @@ describe("GCENodeClass (karpenter.k8s.gcp/v1alpha1)", () => {
     // @ts-expect-error v0.8.0 shares a GPU by time sharing only.
     const sharing: GPUSharingStrategy = "MPS";
     expect([threads.threadsPerCore, swap.swapBehavior, sharing]).toEqual([4, "UnlimitedSwap", "MPS"]);
+  });
+
+  it("types the fields of v0.9.0", () => {
+    const spec: GCENodeClassSpec = {
+      imageSelectorTerms: [{ family: "Ubuntu", osVersion: "24.04", version: "latest" }],
+      networkConfig: { canIpForward: true },
+      kubeletConfiguration: { cpuManagerPolicy: "static" },
+    };
+    const status: GCENodeClassStatus = {
+      images: [
+        {
+          sourceImage: "projects/ubuntu-os-gke-cloud/global/images/ubuntu-gke-2404-1-33-amd64-v20260416",
+          kubernetesVersion: "1.33.6-gke.1046000",
+          requirements: [],
+        },
+      ],
+    };
+    // @ts-expect-error The kubelet of GKE takes none or static.
+    const kubelet: KubeletConfiguration = { cpuManagerPolicy: "dynamic" };
+    expect(spec.imageSelectorTerms.map((term) => term.osVersion)).toEqual(["24.04"]);
+    expect(spec.networkConfig?.canIpForward).toBe(true);
+    expect(status.images?.map((image) => image.kubernetesVersion)).toEqual(["1.33.6-gke.1046000"]);
+    expect([spec.kubeletConfiguration?.cpuManagerPolicy, kubelet.cpuManagerPolicy]).toEqual(["static", "dynamic"]);
   });
 
   it("has the disk categories of v0.7.0, without local-ssd", () => {

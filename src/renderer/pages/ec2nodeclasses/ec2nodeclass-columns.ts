@@ -1,5 +1,5 @@
 // The columns of `kubectl get ec2nodeclasses -o wide`, from the `additionalPrinterColumns` of
-// karpenter.k8s.aws_ec2nodeclasses.yaml of aws/karpenter-provider-aws v1.15.1: the value of each `jsonPath` as
+// karpenter.k8s.aws_ec2nodeclasses.yaml of aws/karpenter-provider-aws v1.15.5: the value of each `jsonPath` as
 // `kubectl` prints it, and the value it sorts by.
 
 import { conditionStatus, conditionStatusOrder } from "../../utils/printer-columns";

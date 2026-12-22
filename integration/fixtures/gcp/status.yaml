@@ -6,6 +6,7 @@ metadata:
 status:
   images:
     - sourceImage: projects/gke-node-images/global/images/gke-1336-gke1046000-cos-121-18867-90-38-c-pre
+      kubernetesVersion: 1.33.6-gke.1046000
       requirements:
         - key: kubernetes.io/arch
           operator: In
@@ -15,6 +16,30 @@ status:
       totalFreeIP: 3840
     - name: pods-b
       totalFreeIP: 1012
+  conditions:
+    - type: ImagesReady
+      status: "True"
+      reason: ImagesReady
+      message: ""
+      lastTransitionTime: "2026-10-01T08:00:00Z"
+    - type: Ready
+      status: "True"
+      reason: Ready
+      message: ""
+      lastTransitionTime: "2026-10-01T08:00:00Z"
+---
+apiVersion: karpenter.k8s.gcp/v1alpha1
+kind: GCENodeClass
+metadata:
+  name: ubuntu
+status:
+  images:
+    - sourceImage: projects/ubuntu-os-gke-cloud/global/images/ubuntu-gke-2404-1-33-amd64-v20260416
+      kubernetesVersion: 1.33.6-gke.1046000
+      requirements:
+        - key: kubernetes.io/arch
+          operator: In
+          values: [amd64]
   conditions:
     - type: ImagesReady
       status: "True"

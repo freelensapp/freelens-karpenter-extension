@@ -25,8 +25,9 @@ export class GCENodeClass extends Renderer.K8sApi.LensExtensionKubeObject<
   /**
    * The image family the node class launches, as the provider resolves it (`GCENodeClass.ImageFamily()`):
    * `spec.imageFamily`, else the family of the first alias term (`ContainerOptimizedOS@latest`), else the first
-   * family term, else `Custom`, for images selected by id. A family term is shown as written (`Ubuntu2404`), where
-   * the provider folds the Ubuntu releases into `Ubuntu`.
+   * family term, else `Custom`, for images selected by id. A family term is shown as written, with its `osVersion`
+   * when it names one (`Ubuntu 24.04`, `Ubuntu default`, `Ubuntu`, or the deprecated `Ubuntu2404`), where the provider
+   * folds the Ubuntu releases into `Ubuntu`.
    */
   static getImageFamily(nodeClass: GCENodeClass): string | undefined {
     const spec = nodeClass.spec;
@@ -35,8 +36,8 @@ export class GCENodeClass extends Renderer.K8sApi.LensExtensionKubeObject<
     const terms = spec.imageSelectorTerms ?? [];
     const alias = terms.find((term) => term.alias)?.alias;
     if (alias) return alias.split("@")[0];
-    const family = terms.find((term) => term.family)?.family;
-    if (family) return family;
+    const familyTerm = terms.find((term) => term.family);
+    if (familyTerm) return [familyTerm.family, familyTerm.osVersion].filter(Boolean).join(" ");
     return terms.length > 0 ? "Custom" : undefined;
   }
 

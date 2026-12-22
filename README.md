@@ -200,7 +200,8 @@ The GCENodeClasses with the columns of `kubectl get gcenodeclasses -o wide`,
 Ready and Age, after Image Family, Disks and Subnet. Image Family has a
 `family=version` badge for each image selector term with a family, its
 channel when it names no version, such as `ContainerOptimizedOS=stable`, and
-`latest` without either, or the image family of a node class without terms;
+`latest` without either, or the image family of a node class without terms; the
+family Ubuntu has the release the term names, such as `Ubuntu 24.04=latest`;
 Disks has a badge for each disk, such as `boot 100 GiB pd-balanced`; Subnet has
 the pod ranges the node class names, `subnetRangeNames` or the deprecated
 `subnetRangeName`, a badge each when there are several. They are sortable,
@@ -210,13 +211,15 @@ the cluster serves GCENodeClasses, which only Karpenter on GCP does.
 A click on a GCENodeClass, here, in the Node Classes tab, on a NodePool card
 or in the NodeClass column of the Node Pools and Node Claims pages, opens its
 details: why it is not ready; its image family and image selector terms next
-to the images they resolved to, with why they did not; the service account,
-disks, local SSD mode, shielded and confidential instance settings, advanced
-machine features, Spot preemption notice, hugepages, kubelet configuration,
-labels and metadata of its instances; its subnetwork, subnet ranges with the
-free IPs of each, private nodes, additional network interfaces and network
-tags; its GPU driver version and automatic GPU taint; and the NodePools that
-use it, as links. Freelens shows its conditions and events with them.
+to the images they resolved to, with the GKE release of each, or why they did
+not; the service account, minimum CPU platform, disks, local SSD mode, shielded
+and confidential instance settings, advanced machine features, Spot preemption
+notice, hugepages, swap, kubelet configuration, labels, metadata and resource
+manager tags of its instances; its subnetwork, subnet ranges with the free IPs
+of each, private nodes, IP forwarding, additional network interfaces, network
+tags and gVNIC; its GPU driver version, automatic GPU taint and GPU sharing; and
+the NodePools that use it, as links. Freelens shows its conditions and events
+with them.
 
 ### GCE Custom Machine Types
 
@@ -255,7 +258,7 @@ registered and initialized, and whether Karpenter is disrupting it or must not.
   Azure AKS (node autoprovisioning) or Google GKE (the
   [GCP provider](https://github.com/karpenter-gcp/karpenter-provider-gcp)). The
   extension follows Karpenter 1.15, the AWS provider 1.15, the Azure provider
-  1.14 and the GCP provider 0.8, and for EKS Auto Mode the CRDs of a cluster of
+  1.15 and the GCP provider 0.9, and for EKS Auto Mode the CRDs of a cluster of
   Kubernetes 1.37. AWS runs the Karpenter of EKS Auto Mode outside the cluster,
   so its version is not shown, and it has no NodeOverlays.
 

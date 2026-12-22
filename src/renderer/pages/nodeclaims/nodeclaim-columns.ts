@@ -1,5 +1,5 @@
 // The columns of `kubectl get nodeclaims -o wide`, from the `additionalPrinterColumns` of karpenter.sh_nodeclaims.yaml
-// of kubernetes-sigs/karpenter v1.15.1: the value of each `jsonPath` as `kubectl` prints it, and the value it sorts by;
+// of kubernetes-sigs/karpenter v1.15.3: the value of each `jsonPath` as `kubectl` prints it, and the value it sorts by;
 // Status takes the place of Ready.
 
 import { NodeClaim } from "../../api/nodeclaim/nodeclaim-v1";

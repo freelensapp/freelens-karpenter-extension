@@ -61,6 +61,8 @@ describe("eventVisual and eventGroup", () => {
     ["Registered", "NodeClaim", "Normal", "scale-up"],
     ["Initialized", "Node", "Normal", "scale-up"],
     ["Ready", "NodeClaim", "Normal", "scale-up"],
+    // the Node that the controller of GCP v0.9.0 creates itself
+    ["NodeCreatedByController", "NodeClaim", "Normal", "scale-up"],
     // the same reasons on a NodePool are the status of the pool
     ["Ready", "NodePool", "Normal", "other"],
     ["Launched", "NodePool", "Normal", "other"],
@@ -88,7 +90,8 @@ describe("eventVisual and eventGroup", () => {
     ["UnregisteredTaintMissing", "NodeClaim", "Warning", "error"],
     ["RebootFailed", "Node", "Warning", "error"],
     ["NotLaunched", "Machine", "Warning", "error"],
-    // a Warning that no reason classifies
+    // a Warning that no reason classifies, such as BootDiskTooSmall of GCP v0.9.0
+    ["BootDiskTooSmall", "NodeClaim", "Warning", "error"],
     ["SomethingNew", "NodeClaim", "Warning", "error"],
     // other
     ["Nominated", "Pod", "Normal", "other"],

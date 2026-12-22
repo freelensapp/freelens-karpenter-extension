@@ -1,5 +1,5 @@
 // The columns of `kubectl get aksnodeclasses -o wide`, from the `additionalPrinterColumns` of
-// karpenter.azure.com_aksnodeclasses.yaml of Azure/karpenter-provider-azure v1.14.5, the same in v1beta1 and
+// karpenter.azure.com_aksnodeclasses.yaml of Azure/karpenter-provider-azure v1.15.2, the same in v1beta1 and
 // v1alpha2: the value of each `jsonPath` as `kubectl` prints it, and the value it sorts by.
 
 import { conditionStatus, conditionStatusOrder } from "../../utils/printer-columns";

@@ -1,5 +1,5 @@
 // The columns of `kubectl get nodepools -o wide`, from the `additionalPrinterColumns` of karpenter.sh_nodepools.yaml
-// of kubernetes-sigs/karpenter v1.15.1: the value of each `jsonPath` as `kubectl` prints it, and the value it sorts by.
+// of kubernetes-sigs/karpenter v1.15.3: the value of each `jsonPath` as `kubectl` prints it, and the value it sorts by.
 
 import { NodePool } from "../../api/nodepool/nodepool-v1";
 import { parseCpuCores, parseMemGi } from "../../utils/kube-helpers";

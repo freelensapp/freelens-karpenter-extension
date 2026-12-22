@@ -1,5 +1,5 @@
 // The spec and status types of karpenter.azure.com/v1alpha2 (AKSNodeClass), after the Go types of
-// Azure/karpenter-provider-azure v1.14.5 (pkg/apis/v1alpha2) and the optional fields of its generated CRD.
+// Azure/karpenter-provider-azure v1.15.2 (pkg/apis/v1alpha2) and the optional fields of its generated CRD.
 
 import type { Condition, NillableDuration, NodeSelectorRequirement } from "../types";
 

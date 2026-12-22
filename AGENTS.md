@@ -32,8 +32,8 @@ there, and is copied here.
   `karpenter.azure.com/v1beta1` and `v1alpha2` (AKSNodeClass) of
   Azure/karpenter-provider-azure, `karpenter.k8s.gcp/v1alpha1`
   (GCENodeClass, GCECustomMachineType) of karpenter-gcp/karpenter-provider-gcp;
-  the types follow Karpenter 1.15.0, the AWS provider 1.15.0, the Azure
-  provider 1.14.5, the GCP provider 0.8.0 and the CRD of an EKS Auto Mode
+  the types follow Karpenter 1.15.3, the AWS provider 1.15.5, the Azure
+  provider 1.15.2, the GCP provider 0.9.0 and the CRD of an EKS Auto Mode
   cluster (see "The CRDs of EKS Auto Mode")
 - **Toolchain**: Node.js 24.x, pnpm 12.x, yq 4.x and cosign 3.x (`mise.toml`
   with `mise.lock`; Node also in `.nvmrc`)
@@ -498,9 +498,10 @@ Node Classes, AKS Node Classes, GCE Node Classes and GCE Custom Machine Types ha
    The GCE Node Classes page has three columns the CRD has none for, first:
    Image Family, a `family=version` badge for each image selector term with a
    family, of an alias term too, its channel without a version, `latest`
-   without either, or the image family alone at `latest` (`badgesColumn`,
-   `gceNodeClassImageTerms`); Disks, a badge for each disk, boot, size and
-   category (`gceNodeClassDiskLabels`); and Subnet, the pod ranges as the
+   without either, the Ubuntu release of `osVersion` after its family
+   (`Ubuntu 24.04=latest`), or the image family alone at `latest`
+   (`badgesColumn`, `gceNodeClassImageTerms`); Disks, a badge for each disk,
+   boot, size and category (`gceNodeClassDiskLabels`); and Subnet, the pod ranges as the
    provider takes them, `spec.subnetRangeNames`, else the deprecated
    `spec.subnetRangeName` (`GCENodeClass.getSubnetRangeNames`), one as a text
    and several as a badge each (`shortTextsColumn`).

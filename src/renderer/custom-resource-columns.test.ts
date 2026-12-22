@@ -34,14 +34,14 @@ const printerColumns: Record<string, string[]> = {
   ...columnsOfFixture("karpenter.sh_nodepools.yaml"),
   ...columnsOfFixture("karpenter.sh_nodeclaims.yaml"),
   ...columnsOfFixture("eks.amazonaws.com_nodeclasses.yaml"),
-  // kubernetes-sigs/karpenter v1.15.0
+  // kubernetes-sigs/karpenter v1.15.3
   "karpenter.sh/v1alpha1 NodeOverlay": ["Ready", "Age", "Weight"],
-  // aws/karpenter-provider-aws v1.15.0
+  // aws/karpenter-provider-aws v1.15.5
   "karpenter.k8s.aws/v1 EC2NodeClass": ["Ready", "Age", "Role"],
-  // Azure/karpenter-provider-azure v1.14.5
+  // Azure/karpenter-provider-azure v1.15.2
   "karpenter.azure.com/v1beta1 AKSNodeClass": ["Ready", "Age", "ImageFamily"],
   "karpenter.azure.com/v1alpha2 AKSNodeClass": ["Ready", "Age", "ImageFamily"],
-  // karpenter-gcp/karpenter-provider-gcp v0.8.0
+  // karpenter-gcp/karpenter-provider-gcp v0.9.0
   "karpenter.k8s.gcp/v1alpha1 GCENodeClass": ["Ready", "Age"],
   "karpenter.k8s.gcp/v1alpha1 GCECustomMachineType": ["MachineType", "Ready", "Age"],
 };

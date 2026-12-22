@@ -21,6 +21,20 @@ describe("formatImage", () => {
     ).toBe(`${sourceImage}: kubernetes.io/arch In [amd64]`);
     expect(formatImage({ sourceImage, requirements: [] })).toBe(sourceImage);
   });
+
+  it("writes the GKE release of v0.9.0 before the instances, or alone", () => {
+    const kubernetesVersion = "1.33.6-gke.1046000";
+    expect(
+      formatImage({
+        sourceImage,
+        kubernetesVersion,
+        requirements: [{ key: "kubernetes.io/arch", operator: "In", values: ["amd64"] }],
+      }),
+    ).toBe(`${sourceImage}: Kubernetes 1.33.6-gke.1046000, kubernetes.io/arch In [amd64]`);
+    expect(formatImage({ sourceImage, kubernetesVersion, requirements: [] })).toBe(
+      `${sourceImage}: Kubernetes 1.33.6-gke.1046000`,
+    );
+  });
 });
 
 describe("formatDisk", () => {

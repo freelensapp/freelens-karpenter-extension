@@ -144,6 +144,30 @@ const v080Class = new GCENodeClass({
   },
 });
 
+const ubuntuImage = "projects/ubuntu-os-gke-cloud/global/images/ubuntu-gke-2404-1-33-amd64-v20260416";
+
+// A GCENodeClass with the fields that v0.9.0 adds, IP forwarding the only one of its network.
+const v090Class = (canIpForward: boolean) =>
+  new GCENodeClass({
+    apiVersion: "karpenter.k8s.gcp/v1alpha1",
+    kind: "GCENodeClass",
+    metadata: { name: "ubuntu", uid: "5", resourceVersion: "1", selfLink: "" },
+    spec: {
+      imageSelectorTerms: [{ family: "Ubuntu", osVersion: "24.04", version: "latest" }],
+      kubeletConfiguration: { cpuManagerPolicy: "static" },
+      networkConfig: { canIpForward },
+    },
+    status: {
+      images: [
+        {
+          sourceImage: ubuntuImage,
+          kubernetesVersion: "1.33.6-gke.1046000",
+          requirements: [{ key: "kubernetes.io/arch", operator: "In", values: ["amd64"] }],
+        },
+      ],
+    },
+  });
+
 const nodePoolStore = hostStore("/apis/karpenter.sh/v1/nodepools", nodePools);
 
 vi.mock("../data/stores", () => ({
@@ -256,6 +280,29 @@ describe("GCENodeClassDetails", () => {
     expect(screen.getAllByText("True")).toHaveLength(1);
   });
 
+  it("shows the fields of v0.9.0", () => {
+    render(<GCENodeClassDetails object={v090Class(true)} />);
+
+    for (const text of [
+      "family: Ubuntu; osVersion: 24.04; version: latest",
+      `${ubuntuImage}: Kubernetes 1.33.6-gke.1046000, kubernetes.io/arch In [amd64]`,
+      "cpuManagerPolicy: static",
+      "Network",
+      "IP Forwarding",
+    ]) {
+      expect(screen.getByText(text)).toBeTruthy();
+    }
+    expect(screen.getAllByText("True")).toHaveLength(1);
+  });
+
+  it("shows IP forwarding that is written as false", () => {
+    render(<GCENodeClassDetails object={v090Class(false)} />);
+
+    expect(screen.getByText("Network")).toBeTruthy();
+    expect(screen.getByText("IP Forwarding")).toBeTruthy();
+    expect(screen.getAllByText("False")).toHaveLength(1);
+  });
+
   it("opens a NodePool that uses it in the drawer", () => {
     render(<GCENodeClassDetails object={defaultClass} />);
 
@@ -294,6 +341,7 @@ describe("GCENodeClassDetails", () => {
       "Network",
       "Subnet Ranges",
       "Resolved Ranges",
+      "IP Forwarding",
       "gVNIC",
       "GPU",
       "Sharing",

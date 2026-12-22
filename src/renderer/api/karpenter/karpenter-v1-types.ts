@@ -1,5 +1,5 @@
 // The spec and status types of karpenter.sh/v1 (NodePool, NodeClaim), after the Go types of
-// kubernetes-sigs/karpenter v1.15.0 (pkg/apis/v1) and the optional fields of its generated CRDs.
+// kubernetes-sigs/karpenter v1.15.3 (pkg/apis/v1) and the optional fields of its generated CRDs.
 
 import type { Condition, KarpenterNodeSelectorOperator, NillableDuration, ResourceList, Taint } from "../types";
 

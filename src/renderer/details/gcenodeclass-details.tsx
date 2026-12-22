@@ -53,8 +53,8 @@ function Section({ title, hasContent, children }: SectionProps) {
  * image selector terms next to the images they resolved to, with `ImagesReady` when it is not `True`; the instances
  * (service account, minimum CPU platform, disks and local SSDs, shielded and confidential instance, advanced machine
  * features, the preemption notice of Spot VMs, hugepages, swap, kubelet, labels, metadata, resource manager tags); the
- * network, with the pod ranges it names next to their free IPs, and gVNIC; the GPU, with its sharing; then the
- * NodePools that use it.
+ * network, with the pod ranges it names next to their free IPs, IP forwarding, and gVNIC; the GPU, with its sharing;
+ * then the NodePools that use it.
  *
  * An observer: it reads the NodePools from their store, which it loads when the page under the drawer has not.
  */
@@ -153,6 +153,7 @@ export const GCENodeClassDetails = observer(
             subnetRangeNames.length > 0 ||
             subnetRanges.length > 0 ||
             network?.enablePrivateNodes !== undefined ||
+            network?.canIpForward !== undefined ||
             !!network?.subnetwork ||
             additionalInterfaces.length > 0 ||
             networkTags.length > 0 ||
@@ -169,6 +170,9 @@ export const GCENodeClassDetails = observer(
           <Badges name="Resolved Ranges" texts={subnetRanges} />
           <DrawerItem name="Private Nodes" hidden={network?.enablePrivateNodes === undefined}>
             <BadgeBoolean value={!!network?.enablePrivateNodes} />
+          </DrawerItem>
+          <DrawerItem name="IP Forwarding" hidden={network?.canIpForward === undefined}>
+            <BadgeBoolean value={!!network?.canIpForward} />
           </DrawerItem>
           <Badges name="Additional Network Interfaces" texts={additionalInterfaces} />
           <Badges name="Network Tags" texts={networkTags} />
