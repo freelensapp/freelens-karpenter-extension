@@ -1,3 +1,4 @@
+import { Renderer } from "@freelensapp/extensions";
 import { observer } from "mobx-react";
 import React, { useState } from "react";
 import { AKSNodeClass } from "../../api/aksnodeclass/aksnodeclass-v1beta1";
@@ -30,6 +31,10 @@ import {
 import style from "./nodeclasses-tab.module.scss";
 
 import type { NodePool } from "../../api/nodepool/nodepool-v1";
+
+const {
+  Component: { Card },
+} = Renderer;
 
 // ── NodePool row inside a NodeClass ──────────────────────────────────────────
 
@@ -75,7 +80,7 @@ const NodeClassCard = observer(({ nodeClass }: { nodeClass: NodeClass }) => {
   const nodeCountMap = countNodesByPool(getNodeStore().items);
 
   return (
-    <div className={style.nodeClassCard}>
+    <Card className={style.nodeClassCard} aria-label={name}>
       {/* Header */}
       <div className={style.nodeClassHeader} onClick={() => setExpanded((e) => !e)}>
         <div className={style.nodeClassTitleRow}>
@@ -166,7 +171,7 @@ const NodeClassCard = observer(({ nodeClass }: { nodeClass: NodeClass }) => {
           )}
         </div>
       )}
-    </div>
+    </Card>
   );
 });
 

@@ -17,6 +17,7 @@ export interface PieChartProps {
     nodePool: NodePool;
     nodes: Node[];
   }[];
+  /** The name of the banner, for assistive technology. */
   title: string;
   limits: {
     cpu: string;
@@ -63,6 +64,7 @@ export function PieChart(props: PieChartProps): React.ReactElement {
     objects,
     nodes,
     nodePools,
+    title,
     onPoolClick,
     activePool,
     onFilterChange = undefined,
@@ -80,7 +82,7 @@ export function PieChart(props: PieChartProps): React.ReactElement {
 
   return (
     <>
-      <div className={style.overviewBanner}>
+      <Renderer.Component.Card className={style.overviewBanner} aria-label={title}>
         {/* ── left column: donut only ── */}
         <div className={style.leftCol}>
           <div className={style.donutWrap}>
@@ -204,7 +206,7 @@ export function PieChart(props: PieChartProps): React.ReactElement {
             )}
           </div>
         </div>
-      </div>
+      </Renderer.Component.Card>
     </>
   );
 }

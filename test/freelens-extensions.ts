@@ -57,6 +57,21 @@ function Badge({ label, className }: { label?: ReactNode; className?: string }) 
   return createElement("span", { className }, label);
 }
 
+// The panel of a card with the props of the host's, and its public class. No panel here is a button, so neither is this.
+function Card({
+  className,
+  children,
+  ...props
+}: {
+  onClick?: () => void;
+  "aria-label"?: string;
+  className?: string;
+  "data-testid"?: string;
+  children?: ReactNode;
+}) {
+  return createElement("section", { ...props, className: className ? `Card ${className}` : "Card" }, children);
+}
+
 // The text of a flag, as the host's, and its class, named after the value rather than the host's CSS module.
 function getBooleanText(value?: boolean) {
   return value === undefined ? "-" : value ? "True" : "False";
@@ -194,6 +209,7 @@ export const Renderer = {
   Component: {
     Badge,
     BadgeBoolean,
+    Card,
     DrawerItem,
     DrawerItemLabels,
     DrawerTitle,

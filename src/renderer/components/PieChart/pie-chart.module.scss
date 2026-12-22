@@ -1,14 +1,18 @@
 // ── Overview banner ───────────────────────────────────────────────────────────
 
+// The panel is the host's `.Card`; this is its layout.
 .overviewBanner {
-  display: flex;
   align-items: stretch;
-  background: var(--contentColor, #13151a);
-  border: 1px solid var(--borderColor, #2a2a36);
-  border-radius: 10px;
   overflow: hidden;
   width: 100%;
   box-sizing: border-box;
+
+  // What the host's `.Card` sets too: a single class is as specific as `.Card`, and the later stylesheet would win.
+  // With both classes in the selector these win in any order, and so does the column of a narrow window below.
+  &:global(.Card) {
+    flex-direction: row;
+    padding: 0; // the divider reaches the edges
+  }
 }
 
 .leftCol {
@@ -272,7 +276,7 @@
 
 // sm: < 768px — stack vertically
 @media (max-width: 767px) {
-  .overviewBanner {
+  .overviewBanner:global(.Card) {
     flex-direction: column;
   }
 

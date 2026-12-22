@@ -1,16 +1,18 @@
 // ── Card root ─────────────────────────────────────────────────────────────────
-// Left border color is set via inline style from theme.ts STATUS_BORDER_COLOR.
+// The panel is the host's `.Card`; this is its layout, and its left border in the color of the status, which the element
+// around it sets inline from theme.ts STATUS_BORDER_COLOR.
 
 .cardRoot {
   width: 100%;
   box-sizing: border-box;
-  border: 1px solid var(--borderColor, #2d2d2d);
-  border-left: 4px solid #555; // default fallback — overridden by inline style
-  border-radius: 8px;
   overflow: hidden;
-  background: var(--contentColor, #13161b);
-  display: flex;
-  flex-direction: column;
+
+  // What the host's `.Card` sets too: a single class is as specific as `.Card`, and the later stylesheet would win.
+  // With both classes in the selector these win in any order.
+  &:global(.Card) {
+    padding: 0; // the top row reaches the edges
+    border-left: 4px solid var(--nodePoolStatusColor);
+  }
 }
 
 // ── Top row: left info + right overview ──────────────────────────────────────

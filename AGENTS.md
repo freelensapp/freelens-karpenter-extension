@@ -603,6 +603,14 @@ Node Classes, AKS Node Classes, GCE Node Classes and GCE Custom Machine Types ha
 - Components import their CSS module for the class names only, with no `?inline` import and no `<style>` tag; the
   rules, keyframes included, reach the page through `renderer.css` (see "CSS"). A keyframe defined in a CSS module is
   renamed with it, so the `animation` that uses it is in the same module, not in an inline style.
+- The card of a NodePool, the card of a node class and the banner of the Overview are drawn on
+  `Renderer.Component.Card`, the panel of the host's own cards: the border, the square corners, the background and the
+  colours come from it, and the class of the CSS module keeps the layout only. It takes `onClick`, `aria-label`,
+  `className`, `data-testid` and `children`, and no `style` or other `data-*`. Each has an `aria-label` that names it
+  and no `onClick`, which would make the whole card a button around the controls inside it. The status of a NodePool is
+  on the plain element around its card: `data-status`, and the custom property `--nodePoolStatusColor`, set inline from
+  `STATUS_BORDER_COLOR`, which the left border of the card takes its colour from. An override of what `.Card` sets
+  itself needs both classes ("Rules That Fail Silently").
 - SCSS modules get TypeScript declarations (`*.module.d.scss.ts`), written during the renderer build (see
   "CSS module declarations"). They are committed, because `pnpm type:check` runs without a build; commit the
   regenerated file with a change to its SCSS module. `pnpm clean:dts` removes them.
@@ -733,6 +741,10 @@ mechanism; this is the list to check a change against.
   `resourceQuantity` shows a zero, and what is not a quantity, as written. CPU
   has a parser of its own, `parseCpuCores`: the host's function knows no `u` or
   `n`.
+- **An override of a host class names that class too.** `.Card` of the host and a class of a CSS module are equally
+  specific, so where both set a property, such as `padding` or `flex-direction`, the stylesheet that comes later wins.
+  Write `&:global(.Card) { … }` inside the class, which wins in any order, also in a media query, where the plain class
+  would lose to the rule it is to change ("Renderer Components").
 - **CSS variables do not reach SVG attributes or a canvas.** `fill` and
   `stroke` take them only through `style` ("Colours and themes").
 
@@ -987,7 +999,8 @@ lacks compiles and fails on `undefined`: add the member to the stub, as small as
 the test needs. Here it has, besides the template's `LensExtensionKubeObject`,
 `KubeApi` and `KubeObjectStore`, the drawer components
 `DrawerItem`, `DrawerItemLabels` and `DrawerTitle`, `Badge` with its class, `BadgeBoolean` with
-`getBooleanText` and `getBooleanClass` (a class named after the value), `Icon`,
+`getBooleanText` and `getBooleanClass` (a class named after the value), `Card` as a `<section>` with the props and the
+class of the host's, `Icon`,
 `WithTooltip`, `KubeObjectAge` and `LocaleDate` as plain elements, `KubeObjectListLayout` as
 a plain table of the items of its store, `TabLayout` as its content, `columnsFor`, `getStatusCode` for the `Status` in the
 causes of an error, and `Navigation.navigate` and
