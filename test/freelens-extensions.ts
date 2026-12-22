@@ -106,6 +106,14 @@ function getStatusCode(error: unknown): number | undefined {
   return error instanceof Error ? getStatusCode(error.cause) : (error as { code?: number } | undefined)?.code;
 }
 
+// The registration of the printer columns of a kind, as the host's, for the class's own versions unless others are given.
+function columnsFor(
+  kubeObjectClass: { kind: string; crd: { apiVersions: string[] } },
+  { columns, apiVersions = kubeObjectClass.crd.apiVersions }: { columns: object; apiVersions?: string[] },
+) {
+  return { kind: kubeObjectClass.kind, apiVersions: [...apiVersions], columns: { ...columns } };
+}
+
 // The list of a store as a plain table: the title, the header cells and the cells of every item of the store.
 function KubeObjectListLayout<I>({
   renderHeaderTitle,
@@ -163,6 +171,7 @@ export const Renderer = {
     LensExtensionKubeObject,
     KubeApi: class KubeApi {},
     KubeObjectStore: class KubeObjectStore {},
+    columnsFor,
     getStatusCode,
   },
   Navigation: {

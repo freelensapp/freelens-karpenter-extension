@@ -18,7 +18,7 @@ const {
 } = Renderer;
 
 /**
- * The details of a NodePool of karpenter.sh/v1, after the host's own: the metadata, the printer columns and the
+ * The details of a NodePool of karpenter.sh/v1, after the host's own: the metadata, its readiness and the
  * conditions, and the events of the object at the end. Grouped as the Go structs group the fields: the spec and its
  * status, the template of its NodeClaims, its disruption, then the objects around it.
  *
