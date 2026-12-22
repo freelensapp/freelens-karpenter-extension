@@ -21,13 +21,7 @@ export interface NodePublicIP {
 export type OSDiskType = "Managed";
 
 export type ImageFamily =
-  | "Ubuntu"
-  | "Ubuntu2204"
-  | "Ubuntu2404"
-  | "AzureLinux"
-  | "Windows2022"
-  | "Windows2025"
-  | "AzureContainerLinux";
+  "Ubuntu" | "Ubuntu2204" | "Ubuntu2404" | "AzureLinux" | "Windows2022" | "Windows2025" | "AzureContainerLinux";
 
 export interface Versions {
   kubernetesVersion?: string;
