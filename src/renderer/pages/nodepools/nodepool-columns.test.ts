@@ -79,6 +79,14 @@ describe("nodePoolSortValues", () => {
     expect(nodePoolSortValues.nodeClass(general)).toBe("default");
   });
 
+  it("sorts memory by its amount, whatever its suffix", () => {
+    const written = ["1T", "1Gi", "512M", "2G", "1048576"];
+    const sorted = written
+      .map((memory) => nodePool(memory, {}, { resources: { memory } }))
+      .sort((a, b) => Number(nodePoolSortValues.memory(a)) - Number(nodePoolSortValues.memory(b)));
+    expect(sorted.map((p) => p.metadata.name)).toEqual(["1048576", "512M", "1Gi", "2G", "1T"]);
+  });
+
   it("sorts Ready before not ready, and both before unknown", () => {
     const ready = nodePool("r", {}, { conditions: [{ type: "Ready", status: "True" }] });
     const unknown = nodePool("u", {}, { conditions: [{ type: "Ready", status: "Unknown" }] });
