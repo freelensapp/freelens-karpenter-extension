@@ -13,10 +13,16 @@ import type {
   SubnetRangeStatus,
 } from "../api/gcenodeclass/gcenodeclass-v1alpha1-types";
 
-/** An image the GCENodeClass resolved: its source image, then the instances it is for. */
+/**
+ * An image the GCENodeClass resolved: its source image, then the GKE release its nodes are bootstrapped with, which a
+ * provider older than v0.9.0 does not write, and the instances it is for.
+ */
 export function formatImage(image: Image): string {
-  const requirements = (image.requirements ?? []).map(formatRequirement).join(", ");
-  return requirements ? `${image.sourceImage}: ${requirements}` : image.sourceImage;
+  const details = [
+    image.kubernetesVersion ? `Kubernetes ${image.kubernetesVersion}` : undefined,
+    ...(image.requirements ?? []).map(formatRequirement),
+  ].filter(Boolean);
+  return details.length ? `${image.sourceImage}: ${details.join(", ")}` : image.sourceImage;
 }
 
 /**
