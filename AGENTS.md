@@ -1402,10 +1402,13 @@ The API server drops events an hour after they are created; apply
   works.
 - Views fill in once the host's stores have loaded. Wait for the expected
   content, not a fixed time, before deciding that a tab is empty.
-- The theme is the preference `colorTheme` of the user store,
-  `lens-user-store.json`: the name of a theme, `Light` or `Dark` (the host
-  keys its themes by name, not by id), or none to follow the system. A change
-  to colours is checked with every tab of every variant in both themes.
+- The theme is the preference `themeVariant` of the user store,
+  `lens-user-store.json`: `light` or `dark`, or none to follow the system.
+  Change it while Freelens is stopped. The host ignores the older preference
+  `colorTheme` when `themeVariant` is set, without a warning, so confirm the
+  theme in the cluster frame: the `body` has the class `theme-light` in the
+  light one. A change to colours is checked with every tab of every variant in
+  both themes.
 - A view that must follow the cluster is checked with the tab left open while
   objects of the variant are applied, changed or deleted: the counts, charts
   and tables change without leaving the tab.
