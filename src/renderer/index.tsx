@@ -28,6 +28,7 @@ import {
 } from "./data/stores";
 import { AKSNodeClassDetails } from "./details/aksnodeclass-details";
 import { EC2NodeClassDetails } from "./details/ec2nodeclass-details";
+import { EKSNodeClassDetails } from "./details/eksnodeclass-details";
 import { GCECustomMachineTypeDetails } from "./details/gcecustommachinetype-details";
 import { GCENodeClassDetails } from "./details/gcenodeclass-details";
 import { NodeKarpenterDetails } from "./details/node-karpenter-details";
@@ -124,6 +125,7 @@ export default class KarpenterExtensionRenderer extends Renderer.LensExtension {
     Renderer.K8sApi.detailsFor(NodeClaim, { priority: 10, Details: NodeClaimDetails }),
     Renderer.K8sApi.detailsFor(NodeOverlay, { priority: 10, Details: NodeOverlayDetails }),
     Renderer.K8sApi.detailsFor(EC2NodeClass, { priority: 10, Details: EC2NodeClassDetails }),
+    Renderer.K8sApi.detailsFor(EKSNodeClass, { priority: 10, Details: EKSNodeClassDetails }),
     Renderer.K8sApi.detailsFor(AKSNodeClassV1beta1, { priority: 10, Details: AKSNodeClassDetails }),
     Renderer.K8sApi.detailsFor(AKSNodeClassV1alpha2, { priority: 10, Details: AKSNodeClassDetails }),
     Renderer.K8sApi.detailsFor(GCENodeClass, { priority: 10, Details: GCENodeClassDetails }),

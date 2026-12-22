@@ -16,45 +16,15 @@ import {
   formatSubnet,
   linesSummary,
 } from "./ec2nodeclass-fields";
-import { fieldTexts, formatSelectorTerm } from "./fields";
+import { fieldTexts } from "./fields";
 import { notTrueReason } from "./karpenter-v1";
+import { SelectorSection } from "./selector-section";
 
 import type { EC2NodeClass } from "../api/ec2nodeclass/ec2nodeclass-v1";
-import type { Condition } from "../api/types";
 
 const {
   Component: { BadgeBoolean, DrawerItem, DrawerItemLabels, DrawerTitle },
 } = Renderer;
-
-interface SelectorSectionProps {
-  title: string;
-  /** The condition that says whether the terms resolved, such as `SubnetsReady`. */
-  condition: string;
-  conditions: Condition[] | undefined;
-  terms: object[] | undefined;
-  /** What the terms resolved to, from the status, as text. */
-  resolved: string[];
-}
-
-/**
- * The selector terms of one kind of resource next to what Karpenter resolved them to, and why they did not resolve
- * when their condition is not `True`; nothing when the EC2NodeClass has neither terms nor resolved values.
- */
-function SelectorSection({ title, condition, conditions, terms = [], resolved }: SelectorSectionProps) {
-  const notReady = notTrueReason(conditions, condition);
-  if (terms.length === 0 && resolved.length === 0 && notReady === undefined) return null;
-
-  return (
-    <>
-      <DrawerTitle>{title}</DrawerTitle>
-      <DrawerItem name="Not Ready" hidden={notReady === undefined}>
-        {notReady}
-      </DrawerItem>
-      <Badges name="Selector Terms" texts={terms.map(formatSelectorTerm)} />
-      <Badges name="Resolved" texts={resolved} />
-    </>
-  );
-}
 
 /**
  * The details of an EC2NodeClass of karpenter.k8s.aws/v1, after the host's own: the metadata, the printer columns and
