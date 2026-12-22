@@ -209,6 +209,18 @@ describe("EC2NodeClassDetails", () => {
     expect(screen.getByText("gpu")).toBeTruthy();
   });
 
+  it("shows a role that is set to an empty text, whose printer column is hidden", () => {
+    const empty = new EC2NodeClass({
+      apiVersion: "karpenter.k8s.aws/v1",
+      kind: "EC2NodeClass",
+      metadata: { name: "empty", uid: "empty", resourceVersion: "1", selfLink: "" },
+      spec: { role: "", amiSelectorTerms: [], subnetSelectorTerms: [], securityGroupSelectorTerms: [] },
+    });
+    render(<EC2NodeClassDetails object={empty} />);
+
+    expect(screen.getByText("Role").nextSibling?.textContent).toBe("");
+  });
+
   it("subscribes to the store of the NodePools", () => {
     render(<EC2NodeClassDetails object={defaultClass} />);
 

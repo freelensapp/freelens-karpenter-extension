@@ -17,7 +17,7 @@ const {
 } = Renderer;
 
 /**
- * The details of a NodeOverlay of karpenter.sh/v1alpha1, after the host's own: the metadata, the printer columns and
+ * The details of a NodeOverlay of karpenter.sh/v1alpha1, after the host's own: the metadata, its readiness and
  * the conditions, and the events of the object at the end. Why Karpenter has not validated it, from its status, then
  * its spec, then the NodePools it applies to.
  *

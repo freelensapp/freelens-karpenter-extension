@@ -14,6 +14,7 @@ import { NodeClaim } from "./api/nodeclaim/nodeclaim-v1";
 import { NodeClass as EKSNodeClass } from "./api/nodeclass/nodeclass-v1";
 import { NodeOverlay } from "./api/nodeoverlay/nodeoverlay-v1alpha1";
 import { NodePool } from "./api/nodepool/nodepool-v1";
+import { customResourceColumns } from "./custom-resource-columns";
 import { customResources } from "./custom-resources";
 import {
   getAKSNodeClassStore,
@@ -57,6 +58,7 @@ export function KarpenterIcon(props: Renderer.Component.IconProps) {
 
 export default class KarpenterExtensionRenderer extends Renderer.LensExtension {
   customResources = customResources;
+  customResourceColumns = customResourceColumns;
 
   clusterPages = [
     {
@@ -116,7 +118,7 @@ export default class KarpenterExtensionRenderer extends Renderer.LensExtension {
   ];
 
   // The details of the kinds, one registration for every modeled version, and the Karpenter section of the host's
-  // Node details. Each comes after the host's own: for a kind, its printer columns and conditions.
+  // Node details. Each comes after the host's own: for a kind, its readiness and conditions.
   kubeObjectDetailItems = [
     Renderer.K8sApi.detailsFor(NodePool, { priority: 10, Details: NodePoolDetails }),
     Renderer.K8sApi.detailsFor(NodeClaim, { priority: 10, Details: NodeClaimDetails }),

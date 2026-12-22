@@ -48,8 +48,8 @@ function Section({ title, hasContent, children }: SectionProps) {
 }
 
 /**
- * The details of a GCENodeClass of karpenter.k8s.gcp/v1alpha1, after the host's own: the metadata, the printer columns
- * and the conditions, and the events of the object at the end. Grouped as the fields of the spec go together: the
+ * The details of a GCENodeClass of karpenter.k8s.gcp/v1alpha1, after the host's own: the metadata, its readiness and
+ * the conditions, and the events of the object at the end. Grouped as the fields of the spec go together: the
  * image selector terms next to the images they resolved to, with `ImagesReady` when it is not `True`; the instances
  * (service account, minimum CPU platform, disks and local SSDs, shielded and confidential instance, advanced machine
  * features, the preemption notice of Spot VMs, hugepages, swap, kubelet, labels, metadata, resource manager tags); the

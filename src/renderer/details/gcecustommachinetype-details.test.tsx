@@ -62,6 +62,18 @@ describe("GCECustomMachineTypeDetails", () => {
     }
   });
 
+  it("shows a machine type that is set to an empty text, whose printer column is hidden", () => {
+    const empty = new GCECustomMachineType({
+      apiVersion: "karpenter.k8s.gcp/v1alpha1",
+      kind: "GCECustomMachineType",
+      metadata: { name: "empty", uid: "empty", resourceVersion: "1", selfLink: "" },
+      spec: { machineType: "", prices: { onDemand: "0.1", spot: "0.05" } },
+    });
+    render(<GCECustomMachineTypeDetails object={empty} />);
+
+    expect(screen.getByText("Machine Type").nextSibling?.textContent).toBe("");
+  });
+
   it("shows why it is not ready, and hides what the provider has not resolved", () => {
     render(<GCECustomMachineTypeDetails object={notFound} />);
 

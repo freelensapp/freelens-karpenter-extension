@@ -259,6 +259,18 @@ describe("EKSNodeClassDetails", () => {
     expect(Renderer.Navigation.showDetails).toHaveBeenLastCalledWith("/apis/karpenter.sh/v1/nodepools/general-purpose");
   });
 
+  it("shows a role that is set to an empty text, whose printer column is hidden", () => {
+    const empty = new EKSNodeClass({
+      apiVersion: "eks.amazonaws.com/v1",
+      kind: "NodeClass",
+      metadata: { name: "empty", uid: "empty", resourceVersion: "1", selfLink: "" },
+      spec: { role: "", subnetSelectorTerms: [], securityGroupSelectorTerms: [] },
+    });
+    render(<EKSNodeClassDetails object={empty} />);
+
+    expect(screen.getByText("Role").nextSibling?.textContent).toBe("");
+  });
+
   it("subscribes to the store of the NodePools", () => {
     render(<EKSNodeClassDetails object={defaultClass} />);
 

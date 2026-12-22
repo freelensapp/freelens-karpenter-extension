@@ -3,7 +3,7 @@ import { observer } from "mobx-react";
 import { Badges } from "../components/shared/Badges";
 import { DetailsLink } from "../components/shared/DetailsLink";
 import { detectProvider, nodeClassSelfLink } from "../data/nodeclass";
-import { nodeClaimColumnValues } from "../pages/nodeclaims/nodeclaim-columns";
+import { nodeClaimFields } from "../pages/nodeclaims/nodeclaim-columns";
 import { nodePoolSelfLink, nodeSelfLink } from "../utils/kube-helpers";
 import { formatRequirement, formatTaint, notTrueReason } from "./karpenter-v1";
 import { capacityRows, formatResources, stageNotReached, trueReason } from "./nodeclaim-status";
@@ -15,7 +15,7 @@ const {
 } = Renderer;
 
 /**
- * The details of a NodeClaim of karpenter.sh/v1, after the host's own: the metadata, the printer columns and the
+ * The details of a NodeClaim of karpenter.sh/v1, after the host's own: the metadata, its readiness and the
  * conditions, and the events of the object at the end. Grouped as the Go structs group the fields: what its
  * conditions say, the objects around it and the node it launched, from its status, then its spec.
  *
@@ -24,7 +24,7 @@ const {
 export const NodeClaimDetails = observer(
   ({ object: nodeClaim }: Renderer.Component.KubeObjectDetailsProps<NodeClaim>) => {
     const { spec, status } = nodeClaim;
-    const values = nodeClaimColumnValues(nodeClaim);
+    const values = nodeClaimFields(nodeClaim);
     const nodeClassRef = spec?.nodeClassRef;
     const notReady = notTrueReason(status?.conditions, "Ready");
     const notReached = stageNotReached(status?.conditions);
@@ -43,14 +43,14 @@ export const NodeClaimDetails = observer(
           {drifted}
         </DrawerItem>
         <DrawerItem name="Node" hidden={values.node === undefined}>
-          {values.node !== undefined && (
+          {values.node && (
             <DetailsLink selfLink={nodeSelfLink(values.node)} title={`Open Node ${values.node}`}>
               {values.node}
             </DetailsLink>
           )}
         </DrawerItem>
         <DrawerItem name="Node Pool" hidden={values.nodePool === undefined}>
-          {values.nodePool !== undefined && (
+          {values.nodePool && (
             <DetailsLink selfLink={nodePoolSelfLink(values.nodePool)} title={`Open Node Pool ${values.nodePool}`}>
               {values.nodePool}
             </DetailsLink>

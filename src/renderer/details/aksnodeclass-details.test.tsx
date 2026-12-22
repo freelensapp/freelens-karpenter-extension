@@ -258,6 +258,19 @@ describe("AKSNodeClassDetails", () => {
     expect(screen.getByText("gpu")).toBeTruthy();
   });
 
+  it("shows an image family that is set to an empty text, whose printer column is hidden", () => {
+    const empty = new AKSNodeClassV1beta1({
+      apiVersion: "karpenter.azure.com/v1beta1",
+      kind: "AKSNodeClass",
+      metadata: { name: "empty", uid: "empty", resourceVersion: "1", selfLink: "" },
+      // The API server takes none but those of the enum; the details do not rely on it.
+      spec: { imageFamily: "" as "Ubuntu" },
+    });
+    render(<AKSNodeClassDetails object={empty} />);
+
+    expect(screen.getByText("Image Family").nextSibling?.textContent).toBe("");
+  });
+
   it("subscribes to the store of the NodePools", () => {
     render(<AKSNodeClassDetails object={defaultClass} />);
 

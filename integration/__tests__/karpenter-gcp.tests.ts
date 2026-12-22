@@ -23,6 +23,7 @@ import {
   expectInDetails,
   expectListRow,
   expectNoKindPageEntry,
+  expectReadyColumnOnly,
   gceCustomMachineTypeColumns,
   gceNodeClassColumns,
   hostMetricsRequestPattern,
@@ -169,6 +170,7 @@ describe.skipIf(!(await appReady({ cluster: true })))("Karpenter on GCP", () => 
     ]);
 
     await clickAndExpectDetails(frame, row.getByText("gke", { exact: true }).first(), /^NodePool: gke/);
+    await expectReadyColumnOnly(frame, "True");
     await expectInDetails(frame, ["karpenter.k8s.gcp/instance-family In [e2 n2]", "12 / 64"]);
   });
 
@@ -205,6 +207,7 @@ describe.skipIf(!(await appReady({ cluster: true })))("Karpenter on GCP", () => 
     await expectEmptyCells(frame, pending, ["Type", "Zone", "Node"]);
 
     await clickAndExpectDetails(frame, row.getByText("gke-d3e4f", { exact: true }).first(), /^NodeClaim: gke-d3e4f/);
+    await expectReadyColumnOnly(frame, "True");
     await expectInDetails(frame, ["8 / 7910m", "node.kubernetes.io/instance-type In [n2-standard-8]"]);
   });
 
@@ -221,6 +224,7 @@ describe.skipIf(!(await appReady({ cluster: true })))("Karpenter on GCP", () => 
       row.getByText("spot-discount", { exact: true }).first(),
       /^NodeOverlay: spot-discount/,
     );
+    await expectReadyColumnOnly(frame, "True");
     await expectInDetails(frame, ["Applies To", "gke", "karpenter.sh/capacity-type In [spot]"]);
   });
 
@@ -245,6 +249,7 @@ describe.skipIf(!(await appReady({ cluster: true })))("Karpenter on GCP", () => 
     ]);
 
     await clickAndExpectDetails(frame, row.getByText("default", { exact: true }).first(), /^GCENodeClass: default/);
+    await expectReadyColumnOnly(frame, "True");
     await expectInDetails(frame, [
       "channel: stable; family: ContainerOptimizedOS",
       "projects/gke-node-images/global/images/gke-1336-gke1046000-cos-121-18867-90-38-c-pre: kubernetes.io/arch In [amd64]",
@@ -301,6 +306,7 @@ describe.skipIf(!(await appReady({ cluster: true })))("Karpenter on GCP", () => 
       row.getByText("n2-custom-8-24576", { exact: true }).first(),
       /^GCECustomMachineType: n2-custom-8-24576/,
     );
+    await expectReadyColumnOnly(frame, "True");
     await expectInDetails(frame, ["0.3891 USD per hour", "0.0934 USD per hour", "24.0GiB", "us-central1-c"]);
   });
 

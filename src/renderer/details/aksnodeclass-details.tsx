@@ -53,8 +53,8 @@ function Section({ title, notReady, hasContent, children }: SectionProps) {
 }
 
 /**
- * The details of an AKSNodeClass of karpenter.azure.com, v1beta1 or v1alpha2, after the host's own: the metadata, the
- * printer columns and the conditions, and the events of the object at the end. Grouped as the Go structs group the
+ * The details of an AKSNodeClass of karpenter.azure.com, v1beta1 or v1alpha2, after the host's own: the metadata, its
+ * readiness and the conditions, and the events of the object at the end. Grouped as the Go structs group the
  * fields: the image and the versions it resolved, the network, local DNS and the capacity reservation, each with the
  * condition that says whether it is ready when that is not `True`, then the settings of the nodes, then the NodePools
  * that use it. A field only v1beta1 has, such as `gpu.nvidia`, shows when the object has it.
@@ -94,9 +94,9 @@ export const AKSNodeClassDetails = observer(
         <Section
           title="Image"
           notReady={notTrueReason(conditions, "ImagesReady")}
-          hasContent={!!spec?.imageFamily || !!spec?.fipsMode || images.length > 0}
+          hasContent={spec?.imageFamily !== undefined || !!spec?.fipsMode || images.length > 0}
         >
-          <DrawerItem name="Image Family" hidden={!spec?.imageFamily}>
+          <DrawerItem name="Image Family" hidden={spec?.imageFamily === undefined}>
             {spec?.imageFamily}
           </DrawerItem>
           <DrawerItem name="FIPS Mode" hidden={!spec?.fipsMode}>

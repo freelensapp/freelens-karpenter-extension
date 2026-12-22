@@ -931,6 +931,27 @@ export async function expectInDetails(frame: Frame, texts: (string | RegExp)[]) 
 }
 
 /**
+ * Checks what the host shows of the printer columns of an object in the
+ * details drawer, before the details of the extension: Ready, as a badge with
+ * the text, and no other column, as the extension hides those its own details
+ * show. The badge is an element of its own; the host shows a value as text.
+ */
+export async function expectReadyColumnOnly(frame: Frame, ready: "True" | "False" | "-") {
+  const columns = frame.locator(".Drawer .CustomResourceDetails > .DrawerItem:not(.conditions)");
+
+  await columns
+    .filter({ has: frame.locator(".name", { hasText: /^Ready$/ }) })
+    .locator(".value > *", { hasText: new RegExp(`^${ready}$`) })
+    .waitFor(viewTimeout);
+
+  const names = await columns.locator(".name").allTextContents();
+
+  if (names.length !== 1 || names[0] !== "Ready") {
+    throw new Error(`The details show the printer columns ${JSON.stringify(names)}, not Ready alone`);
+  }
+}
+
+/**
  * Whether the texts have the expected ones in their order, each the whole
  * text or matching a pattern, with other texts between them: the cells of the
  * checkbox and the menu of a row.
