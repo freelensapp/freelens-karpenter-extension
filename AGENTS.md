@@ -1128,8 +1128,12 @@ The workflows of the template:
 | `mise-lock-check.yaml`   | on a change to `mise.lock`: no checksum changed for an unchanged tool version |
 | `cleanup-cache.yaml`     | on a closed pull request: deletes the caches of its merge ref                 |
 
-The release workflows are `npm-version.yaml`, `tag.yaml` and `release.yaml`. The
-Claude Code workflows (`claude.yaml`, `claude-task.yaml`, the template's) are
+A release, from the README and the release notes to npm and the entry in the
+marketplace, follows the skill "New release for extension" of freelensapp/freelens,
+in discussion [#3482](https://github.com/freelensapp/freelens/discussions/3482);
+`npm-version.yaml`, `tag.yaml` and `release.yaml` automate its steps.
+
+The Claude Code workflows (`claude.yaml`, `claude-task.yaml`, the template's) are
 described in "GitHub Actions (Claude Code Action) Rules".
 
 The type check has a workflow of its own, on pull requests and on pushes to
