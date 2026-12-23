@@ -5,8 +5,10 @@
 [![Home](https://img.shields.io/badge/%F0%9F%8F%A0-freelens.app-02a7a0)](https://freelens.app)
 [![GitHub](https://img.shields.io/github/stars/freelensapp/freelens-karpenter-extension?style=flat&label=GitHub%20%E2%AD%90)](https://github.com/freelensapp/freelens-karpenter-extension)
 [![Release](https://img.shields.io/github/v/release/freelensapp/freelens-karpenter-extension?display_name=tag&sort=semver)](https://github.com/freelensapp/freelens-karpenter-extension/releases)
-[![Integration tests](https://github.com/freelensapp/freelens-karpenter-extension/actions/workflows/integration-tests.yaml/badge.svg?branch=main)](https://github.com/freelensapp/freelens-karpenter-extension/actions/workflows/integration-tests.yaml)
 [![npm](https://img.shields.io/npm/v/@freelensapp/karpenter-extension.svg)](https://www.npmjs.com/package/@freelensapp/karpenter-extension)
+[![Unit tests](https://github.com/freelensapp/freelens-karpenter-extension/actions/workflows/unit-tests.yaml/badge.svg?branch=main)](https://github.com/freelensapp/freelens-karpenter-extension/actions/workflows/unit-tests.yaml)
+[![Integration tests](https://github.com/freelensapp/freelens-karpenter-extension/actions/workflows/integration-tests.yaml/badge.svg?branch=main)](https://github.com/freelensapp/freelens-karpenter-extension/actions/workflows/integration-tests.yaml)
+[![Trunk Check](https://github.com/freelensapp/freelens-karpenter-extension/actions/workflows/trunk-check.yaml/badge.svg?branch=main)](https://github.com/freelensapp/freelens-karpenter-extension/actions/workflows/trunk-check.yaml)
 
 <!-- markdownlint-enable MD013 -->
 
